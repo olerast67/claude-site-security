@@ -1,0 +1,130 @@
+{
+  "_about": "Данные для scan_live.py: пути служебных файлов с сигнатурами, каталоги для листинга, порты, CDN, параметры редиректа, сигнатуры ошибок и захвата поддоменов. Сигнатура (sig) проверяет ТЕЛО ответа, чтобы не срабатывать на сайтах, отдающих 200 на любой путь. Виды сигнатур: regex/contains/prefix (по тексту latin-1), hexprefix/hexcontains (по сырым байтам), envlines (хотя бы одна строка KEY=VALUE), any/all (список вложенных). Уровни по спецификации навыка: .git/.env/базы/дампы/ключи/бэкапы = P0; .claude/CLAUDE.md/SERVER.md/DEPLOY.md/docker-compose/Dockerfile/.DS_Store/server-status/phpinfo = P1; остальное P2/INFO. sftp.json и wp-config.php.bak подняты до P1: в них лежат боевые пароли деплоя.",
+
+  "user_agent": "site-security-audit/1.0 (owner self-check)",
+
+  "service_files": [
+    {"path": "/.git/HEAD", "rule": "exposed-git-dir", "level": "P0", "name": "рабочий .git", "fix": "закрой доступ к /.git на сервере (deny в nginx/Caddy), выложи только собранную статику", "sig": {"kind": "regex", "value": "^(ref:\\s|[0-9a-f]{40}\\b)"}},
+    {"path": "/.git/config", "rule": "exposed-git-dir", "level": "P0", "name": "конфиг .git с remote", "fix": "закрой доступ к /.git на сервере, история могла утечь", "sig": {"kind": "contains", "value": "[core]"}},
+    {"path": "/.env", "rule": "exposed-env-file", "level": "P0", "name": ".env с ключами", "fix": ".env нельзя класть в веб-корень: вынеси за пределы docroot и смени все ключи из него", "sig": {"kind": "envlines"}},
+    {"path": "/.env.local", "rule": "exposed-env-file", "level": "P0", "name": ".env.local", "fix": "убери .env.local из веб-корня и смени ключи", "sig": {"kind": "envlines"}},
+    {"path": "/.env.production", "rule": "exposed-env-file", "level": "P0", "name": ".env.production", "fix": "убери файл из веб-корня, смени боевые ключи немедленно", "sig": {"kind": "envlines"}},
+    {"path": "/.env.development", "rule": "exposed-env-file", "level": "P0", "name": ".env.development", "fix": "убери файл из веб-корня, смени ключи", "sig": {"kind": "envlines"}},
+    {"path": "/.env.backup", "rule": "exposed-env-file", "level": "P0", "name": "резервный .env", "fix": "удали резервную копию .env из веб-корня и смени ключи", "sig": {"kind": "envlines"}},
+    {"path": "/.env.old", "rule": "exposed-env-file", "level": "P0", "name": "старый .env", "fix": "удали старый .env из веб-корня и смени ключи", "sig": {"kind": "envlines"}},
+    {"path": "/.env.example", "rule": "exposed-env-example", "level": "P2", "name": "пример .env", "fix": "пример без значений можно оставить, но проверь, что там нет реальных ключей", "sig": {"kind": "envlines"}},
+
+    {"path": "/.DS_Store", "rule": "exposed-dsstore", "level": "P1", "name": ".DS_Store (карта файлов Mac)", "fix": "удали .DS_Store, он раскрывает имена файлов и папок; добавь его в .gitignore", "sig": {"kind": "hexprefix", "value": "0000000142756431"}},
+    {"path": "/.htpasswd", "rule": "exposed-htpasswd", "level": "P0", "name": ".htpasswd с хешами паролей", "fix": "закрой .htpasswd на сервере, смени пароли basic-auth", "sig": {"kind": "regex", "value": "(?m)^[^:\\s]+:(?:\\$(?:apr1|2[aby]?|1|5|6)\\$|\\{SHA\\}|[A-Za-z0-9./]{13})"}},
+    {"path": "/.htaccess", "rule": "exposed-htaccess", "level": "P2", "name": ".htaccess", "fix": "закрой доступ к .htaccess (обычно Apache уже блокирует, проверь конфиг)", "sig": {"kind": "regex", "value": "(?im)^\\s*(RewriteEngine|RewriteRule|AuthType|Require|Options|Order|Deny|Allow|Header\\s+set|<Files)"}},
+    {"path": "/.npmrc", "rule": "exposed-npmrc", "level": "P2", "name": ".npmrc (может быть с _authToken)", "fix": "убери .npmrc из веб-корня, если внутри _authToken: отзови токен npm", "sig": {"kind": "regex", "value": "(?im)^\\s*(//.+/:_authToken|_auth\\s*=|registry\\s*=|//registry)"}},
+
+    {"path": "/.claude/settings.local.json", "rule": "exposed-claude-config", "level": "P1", "name": "локальные настройки Claude Code", "fix": "не выкладывай .claude в веб-корень: там разрешения, хуки и пути; закрой на сервере", "sig": {"kind": "regex", "value": "\"(permissions|allow|deny|hooks|mcpServers|env|model)\""}},
+    {"path": "/.claude/settings.json", "rule": "exposed-claude-config", "level": "P1", "name": "настройки Claude Code", "fix": "закрой .claude на сервере, выкладывай только собранный сайт", "sig": {"kind": "regex", "value": "\"(permissions|allow|deny|hooks|mcpServers|env|model)\""}},
+    {"path": "/CLAUDE.md", "rule": "exposed-internal-doc", "level": "P1", "name": "CLAUDE.md (внутренние инструкции)", "fix": "не клади CLAUDE.md в веб-корень: он раскрывает устройство проекта", "sig": {"kind": "regex", "value": "(?m)^#{1,3}\\s"}},
+    {"path": "/SERVER.md", "rule": "exposed-internal-doc", "level": "P1", "name": "SERVER.md (описание сервера)", "fix": "убери SERVER.md из веб-корня: адреса, порты и доступы не должны быть публичны", "sig": {"kind": "regex", "value": "(?m)^#{1,3}\\s"}},
+    {"path": "/DEPLOY.md", "rule": "exposed-internal-doc", "level": "P1", "name": "DEPLOY.md (шаги деплоя)", "fix": "убери DEPLOY.md из веб-корня: он раскрывает процесс выкладки и хосты", "sig": {"kind": "regex", "value": "(?m)^#{1,3}\\s"}},
+    {"path": "/.web/brief.md", "rule": "exposed-internal-doc", "level": "P1", "name": "бриф проекта (.web/brief.md)", "fix": "закрой служебную папку .web на сервере", "sig": {"kind": "regex", "value": "(?m)^#{1,3}\\s"}},
+
+    {"path": "/docker-compose.yml", "rule": "exposed-deploy-config", "level": "P1", "name": "docker-compose.yml", "fix": "не выкладывай docker-compose.yml: в нём порты, пароли и структура сервисов", "sig": {"kind": "regex", "value": "(?im)^\\s*(services|version|image|container_name)\\s*:"}},
+    {"path": "/Dockerfile", "rule": "exposed-deploy-config", "level": "P1", "name": "Dockerfile", "fix": "убери Dockerfile из веб-корня: он раскрывает сборку и иногда секреты ARG/ENV", "sig": {"kind": "regex", "value": "(?im)^\\s*(FROM|RUN|CMD|COPY|ADD|ENTRYPOINT|WORKDIR)\\s"}},
+    {"path": "/.vscode/sftp.json", "rule": "exposed-sftp-config", "level": "P1", "name": "sftp.json (доступ к серверу)", "fix": "срочно смени пароль SFTP: файл sftp.json обычно содержит логин и пароль деплоя", "sig": {"kind": "regex", "value": "\"(host|username|password|remotePath|privateKeyPath)\""}},
+    {"path": "/.idea/workspace.xml", "rule": "exposed-idea-config", "level": "P2", "name": ".idea/workspace.xml", "fix": "закрой папку .idea на сервере: она раскрывает структуру и иногда пути/задачи", "sig": {"kind": "regex", "value": "<(project|component)[^>]*(version|name)="}},
+    {"path": "/.svn/entries", "rule": "exposed-vcs-dir", "level": "P2", "name": "каталог .svn", "fix": "закрой /.svn на сервере: он раскрывает историю кода", "sig": {"kind": "regex", "value": "(?im)^(\\d+|dir|file)\\b|svn:"}},
+    {"path": "/.hg/requires", "rule": "exposed-vcs-dir", "level": "P2", "name": "каталог .hg (Mercurial)", "fix": "закрой /.hg на сервере", "sig": {"kind": "regex", "value": "(?im)^(revlogv1|dotencode|store|fncache|generaldelta)"}},
+
+    {"path": "/package.json", "rule": "exposed-package-json", "level": "INFO", "name": "package.json", "fix": "package.json на статике обычно не страшен, но раскрывает зависимости и скрипты", "sig": {"kind": "regex", "value": "\"(dependencies|devDependencies|scripts|name)\"\\s*:"}},
+    {"path": "/composer.json", "rule": "exposed-composer-json", "level": "P2", "name": "composer.json", "fix": "убери composer.json из веб-корня: он раскрывает зависимости PHP", "sig": {"kind": "regex", "value": "\"(require|require-dev|autoload|name)\"\\s*:"}},
+
+    {"path": "/backup.zip", "rule": "exposed-backup", "level": "P0", "name": "бэкап backup.zip", "fix": "удали архив из веб-корня: это полный слепок сайта, часто с ключами и базой", "sig": {"kind": "hexprefix", "value": "504b0304"}},
+    {"path": "/backup.tar.gz", "rule": "exposed-backup", "level": "P0", "name": "бэкап backup.tar.gz", "fix": "удали архив из веб-корня немедленно", "sig": {"kind": "hexprefix", "value": "1f8b"}},
+    {"path": "/site.zip", "rule": "exposed-backup", "level": "P0", "name": "архив site.zip", "fix": "удали архив сайта из веб-корня", "sig": {"kind": "hexprefix", "value": "504b0304"}},
+    {"path": "/www.zip", "rule": "exposed-backup", "level": "P0", "name": "архив www.zip", "fix": "удали архив сайта из веб-корня", "sig": {"kind": "hexprefix", "value": "504b0304"}},
+
+    {"path": "/db.sqlite", "rule": "exposed-database", "level": "P0", "name": "база db.sqlite", "fix": "убери базу из веб-корня: любой скачает все данные пользователей", "sig": {"kind": "prefix", "value": "SQLite format 3"}},
+    {"path": "/database.sqlite", "rule": "exposed-database", "level": "P0", "name": "база database.sqlite", "fix": "убери базу из веб-корня немедленно", "sig": {"kind": "prefix", "value": "SQLite format 3"}},
+    {"path": "/data.db", "rule": "exposed-database", "level": "P0", "name": "база data.db", "fix": "убери базу из веб-корня немедленно", "sig": {"kind": "prefix", "value": "SQLite format 3"}},
+    {"path": "/data/app.sqlite", "rule": "exposed-database", "level": "P0", "name": "база data/app.sqlite", "fix": "убери базу из веб-корня немедленно", "sig": {"kind": "prefix", "value": "SQLite format 3"}},
+    {"path": "/dump.sql", "rule": "exposed-sql-dump", "level": "P0", "name": "дамп dump.sql", "fix": "удали SQL-дамп из веб-корня: в нём вся база текстом", "sig": {"kind": "any", "value": [{"kind": "contains", "value": "CREATE TABLE"}, {"kind": "contains", "value": "INSERT INTO"}]}},
+    {"path": "/backup.sql", "rule": "exposed-sql-dump", "level": "P0", "name": "дамп backup.sql", "fix": "удали SQL-дамп из веб-корня", "sig": {"kind": "any", "value": [{"kind": "contains", "value": "CREATE TABLE"}, {"kind": "contains", "value": "INSERT INTO"}]}},
+    {"path": "/db.sql", "rule": "exposed-sql-dump", "level": "P0", "name": "дамп db.sql", "fix": "удали SQL-дамп из веб-корня", "sig": {"kind": "any", "value": [{"kind": "contains", "value": "CREATE TABLE"}, {"kind": "contains", "value": "INSERT INTO"}]}},
+
+    {"path": "/id_rsa", "rule": "exposed-private-key", "level": "P0", "name": "приватный ключ id_rsa", "fix": "удали ключ из веб-корня и сгенерируй новую пару: старый ключ считай скомпрометированным", "sig": {"kind": "contains", "value": "-----BEGIN"}},
+    {"path": "/.ssh/id_rsa", "rule": "exposed-private-key", "level": "P0", "name": "приватный ключ .ssh/id_rsa", "fix": "удали ключ из веб-корня, смени ключ на сервере", "sig": {"kind": "contains", "value": "-----BEGIN"}},
+
+    {"path": "/wp-config.php.bak", "rule": "exposed-wpconfig", "level": "P1", "name": "wp-config.php.bak (пароль БД)", "fix": "удали резервную копию wp-config: сервер отдаёт её как текст с паролем базы; смени пароль БД", "sig": {"kind": "any", "value": [{"kind": "contains", "value": "DB_PASSWORD"}, {"kind": "contains", "value": "DB_NAME"}, {"kind": "contains", "value": "<?php"}]}},
+    {"path": "/server-status", "rule": "exposed-server-info", "level": "P1", "name": "Apache server-status", "fix": "закрой /server-status на IP владельца (mod_status), он показывает запросы и клиентов", "sig": {"kind": "any", "value": [{"kind": "contains", "value": "Apache Server Status"}, {"kind": "contains", "value": "Scoreboard"}]}},
+    {"path": "/phpinfo.php", "rule": "exposed-server-info", "level": "P1", "name": "phpinfo()", "fix": "удали phpinfo.php: он раскрывает версии, пути и конфиг PHP", "sig": {"kind": "any", "value": [{"kind": "contains", "value": "phpinfo()"}, {"kind": "contains", "value": "PHP Version"}, {"kind": "contains", "value": "<title>phpinfo()"}]}},
+    {"path": "/adminer.php", "rule": "exposed-db-admin", "level": "P2", "name": "Adminer (веб-доступ к БД)", "fix": "удали adminer.php из веб-корня или закрой его паролем и по IP", "sig": {"kind": "any", "value": [{"kind": "contains", "value": "Adminer"}, {"kind": "contains", "value": "adminer.org"}]}},
+    {"path": "/phpmyadmin/", "rule": "exposed-db-admin", "level": "P2", "name": "phpMyAdmin", "fix": "закрой phpMyAdmin по IP или убери с публичного адреса", "sig": {"kind": "contains", "value": "phpMyAdmin"}}
+  ],
+
+  "dir_listing": {
+    "paths": ["/media/", "/uploads/", "/static/", "/assets/", "/files/", "/backup/", "/data/", "/images/", "/img/", "/downloads/"],
+    "signatures": ["Index of /", "<title>Index of", "Directory listing for", "Folder Path", "class=\"listing\"", "autoindex", "<h1>Index of"]
+  },
+
+  "ports": [
+    {"port": 21, "level": "P1", "rule": "exposed-ftp-port", "name": "FTP", "fix": "закрой FTP (21): пароли идут открытым текстом; используй SFTP"},
+    {"port": 22, "level": "INFO", "rule": "ssh-port-open", "name": "SSH", "fix": "SSH открыт: держи вход только по ключу, отключи пароль, поставь fail2ban"},
+    {"port": 23, "level": "P1", "rule": "exposed-telnet-port", "name": "Telnet", "fix": "закрой Telnet (23): устаревший открытый протокол"},
+    {"port": 25, "level": "INFO", "rule": "smtp-port-open", "name": "SMTP", "fix": "SMTP открыт: проверь, что это не открытый релей"},
+    {"port": 2019, "level": "P1", "rule": "exposed-dev-port", "name": "Caddy admin API", "fix": "закрой админ-порт Caddy 2019: через него меняют конфиг сервера"},
+    {"port": 3000, "level": "P1", "rule": "exposed-dev-port", "name": "dev-сервер (3000)", "fix": "закрой dev-порт 3000: наружу должен смотреть только 443 через реверс-прокси"},
+    {"port": 3001, "level": "P1", "rule": "exposed-dev-port", "name": "dev-сервер (3001)", "fix": "закрой dev-порт 3001 фаерволом"},
+    {"port": 3306, "level": "P0", "rule": "exposed-db-port", "name": "MySQL/MariaDB", "fix": "закрой порт БД 3306 фаерволом: база не должна смотреть в интернет, слушай только 127.0.0.1"},
+    {"port": 5000, "level": "P1", "rule": "exposed-dev-port", "name": "dev-сервер (5000)", "fix": "закрой dev-порт 5000 фаерволом"},
+    {"port": 5432, "level": "P0", "rule": "exposed-db-port", "name": "PostgreSQL", "fix": "закрой порт БД 5432 фаерволом, слушай только 127.0.0.1"},
+    {"port": 5555, "level": "P1", "rule": "exposed-dev-port", "name": "служебный порт (5555)", "fix": "закрой порт 5555 (часто Flower/adb) фаерволом"},
+    {"port": 6379, "level": "P0", "rule": "exposed-db-port", "name": "Redis", "fix": "закрой Redis 6379: без пароля это чтение и запись всех данных; слушай 127.0.0.1"},
+    {"port": 8000, "level": "P1", "rule": "exposed-dev-port", "name": "dev-сервер (8000)", "fix": "закрой dev-порт 8000 фаерволом"},
+    {"port": 8080, "level": "P1", "rule": "exposed-dev-port", "name": "dev/прокси (8080)", "fix": "закрой порт 8080 или спрячь за реверс-прокси с TLS"},
+    {"port": 8081, "level": "P1", "rule": "exposed-dev-port", "name": "dev/прокси (8081)", "fix": "закрой порт 8081 фаерволом"},
+    {"port": 8443, "level": "INFO", "rule": "alt-https-port-open", "name": "альтернативный HTTPS (8443)", "fix": "8443 открыт: проверь, что там валидный сертификат и это не забытый сервис"},
+    {"port": 8888, "level": "P1", "rule": "exposed-dev-port", "name": "dev/Jupyter (8888)", "fix": "закрой порт 8888: часто это Jupyter с доступом к серверу"},
+    {"port": 9000, "level": "P1", "rule": "exposed-dev-port", "name": "служебный порт (9000)", "fix": "закрой порт 9000 (php-fpm/portainer/minio) фаерволом"},
+    {"port": 9090, "level": "P1", "rule": "exposed-dev-port", "name": "служебный порт (9090)", "fix": "закрой порт 9090 (Prometheus/Cockpit) фаерволом"},
+    {"port": 9200, "level": "P0", "rule": "exposed-db-port", "name": "Elasticsearch", "fix": "закрой Elasticsearch 9200: без защиты это весь индекс наружу"},
+    {"port": 11211, "level": "P0", "rule": "exposed-db-port", "name": "Memcached", "fix": "закрой Memcached 11211: доступен без пароля и годится для DDoS-усиления"},
+    {"port": 27017, "level": "P0", "rule": "exposed-db-port", "name": "MongoDB", "fix": "закрой MongoDB 27017 фаерволом, включи авторизацию"}
+  ],
+
+  "cdn_hosts": ["cdnjs.cloudflare.com", "cdn.jsdelivr.net", "unpkg.com", "code.jquery.com", "cdn.skypack.dev", "esm.sh", "ajax.googleapis.com", "stackpath.bootstrapcdn.com", "maxcdn.bootstrapcdn.com", "cdn.tailwindcss.com", "cdn.ckeditor.com", "cdn.plot.ly"],
+
+  "redirect_params": ["next", "redirect", "redirect_uri", "url", "return", "returnTo", "return_to", "continue", "to", "dest", "destination", "goto"],
+  "redirect_paths": ["/", "/login", "/ru/login", "/auth"],
+  "redirect_probe_host": "example.org",
+
+  "error_signatures": ["Traceback (most recent call last)", "at Object.<anonymous>", "node_modules/", "/home/", "/opt/", "/var/www/", "Werkzeug Debugger", "DEBUG = True", "Unhandled Runtime Error", "__NEXT_DATA__ dev overlay", "next-dev", "SQLSTATE", "sqlite3.OperationalError", "psycopg2.errors", "Whoops, looks like something went wrong", "Warning: mysqli", "Fatal error:", "Stack trace:", "ORA-0", "MongoError", "System.NullReferenceException", "razor runtime"],
+
+  "session_cookie_markers": ["session", "sess", "sid", "auth", "token", "jwt", "connect.sid", "__host-", "__secure-", "next-auth", "csrftoken", "phpsessid", "asp.net_sessionid", "laravel_session", "remember"],
+
+  "private_paths": ["/account", "/admin", "/order/", "/cabinet", "/profile", "/dashboard", "/lk", "/orders"],
+  "private_probe_paths": ["/account", "/admin"],
+
+  "third_party_form_hosts": ["docs.google.com", "forms.gle", "formspree.io", "typeform.com", "jotform.com", "wufoo.com", "tally.so", "airtable.com", "hsforms.com", "getform.io", "formcarry.com", "form.taxi", "netlify.app", "web3forms.com"],
+
+  "takeover_services": {
+    "github.io": ["There isn't a GitHub Pages site here", "For root URLs (like http://example.com/) you must provide an index.html file"],
+    "herokuapp.com": ["herokucdn.com/error-pages/no-such-app", "No such app"],
+    "herokudns.com": ["herokucdn.com/error-pages/no-such-app", "No such app"],
+    "vercel.app": ["DEPLOYMENT_NOT_FOUND", "The deployment could not be found"],
+    "netlify.app": ["Not Found - Request ID", "no such site"],
+    "azurewebsites.net": ["404 Web Site not found", "Error 404 - Web app not found"],
+    "cloudfront.net": ["Bad request", "ERROR: The request could not be satisfied"],
+    "s3.amazonaws.com": ["NoSuchBucket", "The specified bucket does not exist"],
+    "s3-website": ["NoSuchBucket", "The specified bucket does not exist"],
+    "pages.dev": ["Nothing is here yet", "404"],
+    "surge.sh": ["project not found"],
+    "readthedocs.io": ["unknown to Read the Docs", "404 Not Found"],
+    "ghost.io": ["The thing you were looking for is no longer here"],
+    "wpengine.com": ["The site you were looking for couldn't be found"],
+    "fastly.net": ["Fastly error: unknown domain"],
+    "bitbucket.io": ["Repository not found"]
+  },
+
+  "map_server_markers": ["/app/api/", "/src/app/api/", "/pages/api/", "use server", "/home/", "/opt/", "/var/www/", "process.env.", "SUPABASE_SERVICE", "SERVICE_ROLE"],
+
+  "cache_sensitive_headers": ["set-cookie"],
+  "cache_ok_values": ["private", "no-store"]
+}

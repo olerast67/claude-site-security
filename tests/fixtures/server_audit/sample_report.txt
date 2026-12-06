@@ -1,0 +1,210 @@
+
+## meta
+tool: server_audit.sh
+version: 1
+host: vps-msk-1
+date: 2026-09-30T08:12:44Z
+user: root
+mode: root
+timeout: timeout 10
+
+## system
+os: Ubuntu 24.04.3 LTS
+kernel: Linux 6.8.0-79-generic
+uptime: up 41 days, 3 hours, 12 minutes
+!! reboot-required P2 нужна перезагрузка после обновлений (linux-image-6.8.0-84-generic,libc6): новое ядро или библиотеки ещё не работают
+timezone: Europe/Moscow
+ntp: yes
+ntp_synchronized: yes
+
+## updates
+upgradable: 14
+upgradable_security: 3
+apt_lists_age_days: 0
+!! pending-security-updates P1 ждут установки security-обновлений: 3 (openssh-client,openssh-server,libssl3t64)
+unattended_upgrades_installed: yes
+unattended_upgrade_enabled: yes (APT::Periodic::Unattended-Upgrade=1)
+
+## users
+uid0: root
+login_users: root,deploy
+groups: sudo=deploy docker=deploy
+!! sudo-nopasswd INFO sudo без пароля для: deploy (файлы: /etc/sudoers.d/90-cloud-init-users)
+authorized_keys: /root/.ssh/authorized_keys: ключей 2, права 600 root:root
+key: root: ssh-ed25519 256 бит SHA256:FAKEFAKEfakefakeFAKEFAKEfakefakeFAKEFAKE000 «user@laptop»
+key: root: ssh-ed25519 256 бит SHA256:FAKEFAKEfakefakeFAKEFAKEfakefakeFAKEFAKE111 «github-actions-deploy»
+authorized_keys: /home/deploy/.ssh/authorized_keys: ключей 1, права 600 deploy:deploy
+key: deploy: ssh-ed25519 256 бит SHA256:FAKEFAKEfakefakeFAKEFAKEfakefakeFAKEFAKE222 «user@laptop»
+
+## ssh
+source: sshd -T
+permitrootlogin: without-password
+!! ssh-root-key-only INFO root входит только по ключу (PermitRootLogin without-password)
+passwordauthentication: no
+authenticationmethods: any
+kbdinteractiveauthentication: no
+usepam: yes
+pubkeyauthentication: yes
+ssh_socket: active, порты: 22 (Ubuntu 24.04: порт задаёт ssh.socket)
+port: 22
+maxauthtries: 3
+x11forwarding: no
+allowusers: не задан
+permitemptypasswords: no
+authorizedkeysfile: .ssh/authorized_keys .ssh/authorized_keys2
+
+## brute-force
+fail2ban_service: active
+fail2ban_sshd: jail активен, забанено сейчас 4, всего 311
+crowdsec: не установлен
+failed_ssh_logins_24h: 1184
+!! ssh-failed-logins INFO неудачных попыток входа по SSH за сутки: 1184
+
+## network
+listening_sockets: 11
+listen: udp 127.0.0.54:53 systemd-resolve (local)
+listen: udp 127.0.0.53:53 systemd-resolve (local)
+listen: tcp 127.0.0.1:2019 caddy (local)
+listen: tcp 0.0.0.0:22 sshd (any)
+listen: tcp 0.0.0.0:5432 docker-proxy (any)
+!! db-listens-public P0 docker-proxy слушает 0.0.0.0:5432 (tcp) на всех адресах: база доступна из интернета, если фаервол не закрывает порт (смотри секцию firewall); привяжи к 127.0.0.1
+listen: tcp 0.0.0.0:8443 xray (any)
+!! public-service-expected INFO xray слушает 0.0.0.0:8443 (tcp) на всех адресах (обычно так и задумано: проверь, что порт нужен)
+listen: tcp 0.0.0.0:3000 node (any)
+!! service-listens-public P1 node слушает 0.0.0.0:3000 (tcp) на всех адресах; если сервис нужен только локально, привяжи к 127.0.0.1 (фаервол может закрывать порт, смотри секцию firewall)
+listen: tcp *:443 caddy (any)
+listen: tcp *:80 caddy (any)
+listen: tcp [::]:22 sshd (any)
+listen: tcp [::]:5432 docker-proxy (any)
+
+## firewall
+iptables_input_policy: DROP
+iptables_forward_policy: DROP
+iptables: -P INPUT DROP
+iptables: -A INPUT -i lo -j ACCEPT
+iptables: -A INPUT -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+iptables: -A INPUT -p tcp -m tcp --dport 22 -j ACCEPT
+iptables: -A INPUT -p tcp -m tcp --dport 80 -j ACCEPT
+iptables: -A INPUT -p tcp -m tcp --dport 443 -j ACCEPT
+iptables: -A INPUT -p tcp -m tcp --dport 8443 -j ACCEPT
+docker_user_chain: empty (0 правил)
+ip6tables_input_policy: ACCEPT
+ip6tables: -P INPUT ACCEPT
+!! firewall-open-ipv6 P1 ip6tables: политика INPUT ACCEPT без отбрасывания: по IPv6 открыты все порты, даже если IPv4 закрыт
+ufw: не установлен
+netfilter_persistent: enabled, rules.v4: есть, rules.v6: есть
+
+## docker
+containers_running: 2
+container: shop-db | postgres:16 | 0.0.0.0:5432->5432/tcp, [::]:5432->5432/tcp
+!! docker-db-port-public P0 контейнер shop-db публикует порт базы 5432 на всех адресах: Docker открывает его в обход ufw
+container: umami | ghcr.io/umami-software/umami:postgresql-v2.13 | 127.0.0.1:3001->3000/tcp
+!! docker-bypasses-firewall P1 Docker публикует порты ( 5432 ) на всех адресах, а цепочка DOCKER-USER пустая: правила ufw и INPUT к этим портам не применяются
+inspect: shop-db privileged=false user=root network=shop_default
+!! docker-root-user P2 контейнер shop-db работает от root (USER не задан)
+inspect: umami privileged=false user=nextjs network=shop_default
+
+## services
+running_services: 27: caddy.service,containerd.service,cron.service,docker.service,fail2ban.service,shop-api.service,xray.service
+unit_file: /etc/systemd/system/shop-api.service 644 root:root
+env_names: shop-api.service: NODE_ENV,PORT,TELEGRAM_BOT_TOKEN
+!! secret-in-unit P1 в /etc/systemd/system/shop-api.service в Environment= лежат секреты ( TELEGRAM_BOT_TOKEN ): unit-файлы и systemctl show читают все пользователи сервера; вынеси в EnvironmentFile с правами 600
+env_file: shop-api.service: /opt/shop-api/.env 600 root:root, переменные: DATABASE_URL,JWT_SECRET,SMTP_PASSWORD
+!! service-runs-as-root INFO служба shop-api.service работает от root: если это твоё приложение, заведи ему отдельного пользователя
+exposure: shop-api.service: 9.6 UNSAFE
+unit_file: /etc/systemd/system/xray.service 644 root:root
+exposure: xray.service: 7.2 MEDIUM
+
+## secrets-files
+file: /opt/shop-api/.env 600 root:root (env), переменные: DATABASE_URL,JWT_SECRET,SMTP_PASSWORD
+file: /opt/shop-api/.env.example 644 root:root (example)
+file: /home/deploy/.ssh/id_ed25519 600 deploy:deploy (key)
+found: 3
+xray_config: /usr/local/etc/xray/config.json 600 root:root
+
+## web-roots
+webroots: /srv/example.com/dist /var/www/html
+webroot: /srv/example.com/dist, подозрительных файлов: 0
+webroot: /var/www/html, подозрительных файлов: 0
+
+## caddy
+caddy_version: v2.10.2 h1:FAKEFAKE=
+caddy_service: active
+caddy_validate: не запускался: разбирается текст Caddyfile (validate может трогать хранилище сертификатов)
+caddyfile: /etc/caddy/Caddyfile 644 root:root, строк 31
+| {
+| 	email admin@example.com
+| }
+|
+| example.com, www.example.com {
+| 	root * /srv/example.com/dist
+| 	encode zstd gzip
+| 	file_server
+| 	header {
+| 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+| 		X-Content-Type-Options nosniff
+| 		Content-Security-Policy "default-src 'self'"
+| 	}
+| 	log {
+| 		output file /var/log/caddy/site.log
+| 	}
+| }
+|
+| shop.example.com {
+| 	reverse_proxy 127.0.0.1:3000
+| 	basic_auth /admin/* {
+| 		user [hash]
+| 	}
+| }
+!! caddy-no-body-limit INFO не задан request_body max_size: размер загрузок ограничивает только приложение
+!! caddy-basicauth INFO есть basicauth (хэши паролей в отчёт не выводятся)
+admin: по умолчанию localhost:2019
+security_headers: HSTS, CSP и X-Content-Type-Options заданы
+hide: 0 строк hide
+reverse_proxy: 127.0.0.1:3000
+
+## tls-local
+НЕ ПРОВЕРЕНО: tls-local: нет программы openssl
+
+## backups
+backup_dir: /var/backups: своих файлов 9
+backup_dir: /opt/shop-api/backups: своих файлов 7
+newest_backup: /opt/shop-api/backups/shop-2026-09-30.sql.gz, возраст 5 ч
+backup_files: всего 16, зашифровано 0
+!! backup-unencrypted P2 бэкапов без шифрования: 16 (нет .age, .gpg или .enc): утечка бэкапа равна утечке базы
+!! backup-local-only INFO не видно выгрузки бэкапов вне сервера (rclone, restic, borg, rsync, scp): если сервер умрёт или его взломают, бэкапы пропадут вместе с ним
+
+## cron
+crontab_root: 30 3 * * * /opt/shop-api/backup.sh
+cron_file: /etc/cron.d/e2scrub_all: 30 3 * * 0 root test -e /run/systemd/system || SERVICE_MODE=1 /usr/lib/x86_64-linux-gnu/e2fsprogs/e2scrub_all_cron
+cron.daily: apt-compat,dpkg,logrotate,man-db
+timers: apt-daily-upgrade.timer,apt-daily.timer,dpkg-db-backup.timer,logrotate.timer
+
+## logs
+journald_storage: auto (по умолчанию)
+journal_dir: есть /var/log/journal (журнал на диске)
+journal_disk_usage: 412.0M
+logrotate: apt,btmp,caddy,rsyslog,ufw,wtmp
+auth_log: есть
+caddy_log_dir: site.log
+caddy_access_log: включён
+
+## kernel
+net.ipv4.ip_forward: 1
+net.ipv6.conf.all.forwarding: 0
+kernel.unprivileged_bpf_disabled: 2
+net.ipv4.conf.all.rp_filter: 2
+kernel.kptr_restrict: 1
+kernel.dmesg_restrict: 1
+net.ipv4.tcp_syncookies: 1
+apparmor: enabled
+
+## accounts-activity
+
+## summary
+P0: 2
+P1: 5
+P2: 3
+INFO: 8
+not_checked: 1
+verdict: есть P0: исправить немедленно

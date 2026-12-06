@@ -1,0 +1,16 @@
+{
+  "name": "next-vuln-fixture",
+  "private": true,
+  "engines": { "node": ">=22" },
+  "dependencies": {
+    "next": "15.1.0",
+    "react": "19.0.0",
+    "react-dom": "19.0.0",
+    "react-server-dom-webpack": "19.0.0",
+    "sharp": "0.34.0"
+  },
+  "devDependencies": {
+    "astro": "7.2.0",
+    "vite": "6.2.0"
+  }
+}

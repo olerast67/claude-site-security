@@ -1,0 +1,114 @@
+[
+ {
+  "query": "проверь example.com на уязвимости",
+  "should_trigger": true
+ },
+ {
+  "query": "можно выкладывать? нейросеть переписала вход по коду",
+  "should_trigger": true
+ },
+ {
+  "query": "не утекут ли ключи из этого Next.js проекта в браузер",
+  "should_trigger": true
+ },
+ {
+  "query": "проверь VPS, всё ли закрыто",
+  "should_trigger": true
+ },
+ {
+  "query": "кажется, я засветил токен бота в видео, что делать",
+  "should_trigger": true
+ },
+ {
+  "query": "проверь все мои сайты на безопасность",
+  "should_trigger": true
+ },
+ {
+  "query": "посмотри PR от Claude, нет ли там дыр",
+  "should_trigger": true
+ },
+ {
+  "query": "настрой CSP с nonce для сайта на Next 16",
+  "should_trigger": true
+ },
+ {
+  "query": "как правильно принимать уведомления Robokassa, чтобы нельзя было подделать оплату",
+  "should_trigger": true
+ },
+ {
+  "query": "что нужно по 152-ФЗ перед запуском формы заявок на сайте",
+  "should_trigger": true
+ },
+ {
+  "query": "в админку кто-то заходил ночью, похоже взломали",
+  "should_trigger": true
+ },
+ {
+  "query": "сделай лендинг для пекарни в тёплых тонах",
+  "should_trigger": false
+ },
+ {
+  "query": "главная example.com выглядит как нейронка, переделай дизайн",
+  "should_trigger": false
+ },
+ {
+  "query": "сделай монтаж видео из исходников",
+  "should_trigger": false
+ },
+ {
+  "query": "напиши пост про релиз моего приложения",
+  "should_trigger": false
+ },
+ {
+  "query": "почисти звук в озвучке, там шум от вентилятора",
+  "should_trigger": false
+ },
+ {
+  "query": "поменяй цвет кнопки в шапке сайта на янтарный",
+  "should_trigger": false
+ },
+ {
+  "query": "напиши функцию сортировки массива на Python",
+  "should_trigger": false
+ },
+ {
+  "query": "сделай обложку для видео про ремонт ноутбука",
+  "should_trigger": false
+ },
+ {
+  "query": "объясни разницу между let и const в JavaScript",
+  "should_trigger": false
+ },
+ {
+  "query": "check my Next.js site for security vulnerabilities before I deploy",
+  "should_trigger": true
+ },
+ {
+  "query": "Claude wrote my login flow, can you review it for security holes?",
+  "should_trigger": true
+ },
+ {
+  "query": "I think my OpenAI key leaked to GitHub, what do I do",
+  "should_trigger": true
+ },
+ {
+  "query": "audit my VPS: ssh, open ports, firewall, docker",
+  "should_trigger": true
+ },
+ {
+  "query": "is my Telegram bot webhook secure?",
+  "should_trigger": true
+ },
+ {
+  "query": "make the landing page hero section look more modern",
+  "should_trigger": false
+ },
+ {
+  "query": "write a Python function that parses CSV files",
+  "should_trigger": false
+ },
+ {
+  "query": "explain how React useEffect cleanup works",
+  "should_trigger": false
+ }
+]

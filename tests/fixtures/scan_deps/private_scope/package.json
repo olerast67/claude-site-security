@@ -1,0 +1,8 @@
+{
+  "name": "private-scope-fixture",
+  "private": true,
+  "dependencies": {
+    "@mycorp/ui": "1.0.0",
+    "some-native": "2.0.0"
+  }
+}

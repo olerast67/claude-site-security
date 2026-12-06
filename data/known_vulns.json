@@ -1,0 +1,2855 @@
+{
+ "_about": "Офлайн-список уязвимостей для scan_deps.py (режим --offline и дополнение к OSV). Каждая запись сверена с GitHub Advisory Database (API /advisories/<GHSA> и страница из source) или с OSV (записи MAL-*). affected: список диапазонов (достаточно попасть в любой), внутри диапазона условия через пробел выполняются все; fixed[i]: первая исправленная версия для affected[i] (null: исправленной версии нет, пакет надо заменить другой версией). level: уровень находки для прод-зависимости (CRITICAL: P0, HIGH: P1, MODERATE: P2, LOW: INFO); для dev-зависимости CRITICAL понижается до P1, malicious: всегда P0. Для aiogram и better-sqlite3 записей в GitHub Advisory Database и OSV на дату обновления нет. Сверка 2026-10-06: новые advisory для next, react-server-dom-webpack/turbopack/parcel, astro (и @astrojs/node), vite, fastapi, starlette, jinja2, aiogram, pillow, опубликованные с 2026-09-30, добавлены. Список неполный: в онлайн-режиме основной источник OSV (api.osv.dev).",
+ "updated": "2026-10-06",
+ "vulns": [
+  {
+   "package": "next",
+   "ecosystem": "npm",
+   "id": "CVE-2026-94545",
+   "aliases": [
+    "GHSA-vcvr-r3jv-pc5j"
+   ],
+   "title_ru": "Next.js: удалённое выполнение кода через ImageResponse из next/og (Node.js), если в SVG попадают значения от пользователя (уязвимость satori)",
+   "severity": "CRITICAL",
+   "cvss": 9.5,
+   "level": "P0",
+   "affected": [
+    ">=16.2.0 <16.3.6"
+   ],
+   "fixed": [
+    "16.3.6"
+   ],
+   "published": "2026-09-30",
+   "source": "https://github.com/advisories/GHSA-vcvr-r3jv-pc5j",
+   "note": "CVE указан в advisory репозитория vercel/next.js (опубликовано там 2026-09-22); в записи GitHub Advisory Database поле CVE пустое. Edge-версия ImageResponse не затронута"
+  },
+  {
+   "package": "next",
+   "ecosystem": "npm",
+   "id": "GHSA-2xp9-vwfh-vxw4",
+   "aliases": [],
+   "title_ru": "Next.js: удалённое выполнение кода без входа через оптимизацию AVIF в next/image (уязвимость libheif в sharp)",
+   "severity": "CRITICAL",
+   "cvss": 9.5,
+   "level": "P0",
+   "affected": [
+    ">=10.0.0 <15.5.24",
+    ">=16.0.0 <16.3.3"
+   ],
+   "fixed": [
+    "15.5.24",
+    "16.3.3"
+   ],
+   "published": "2026-09-08",
+   "source": "https://github.com/advisories/GHSA-2xp9-vwfh-vxw4"
+  },
+  {
+   "package": "next",
+   "ecosystem": "npm",
+   "id": "CVE-2026-75604",
+   "aliases": [
+    "GHSA-p293-qw3h-jr36"
+   ],
+   "title_ru": "Next.js: удалённое выполнение кода без входа на серверах под Windows (обход путей)",
+   "severity": "CRITICAL",
+   "cvss": 9.0,
+   "level": "P0",
+   "affected": [
+    ">=13.4.0 <15.5.24",
+    ">=16.0.0 <16.3.3"
+   ],
+   "fixed": [
+    "15.5.24",
+    "16.3.3"
+   ],
+   "published": "2026-09-08",
+   "source": "https://github.com/advisories/GHSA-p293-qw3h-jr36"
+  },
+  {
+   "package": "next",
+   "ecosystem": "npm",
+   "id": "CVE-2026-64649",
+   "aliases": [
+    "GHSA-89xv-2m56-2m9x"
+   ],
+   "title_ru": "Next.js: SSRF в Server Actions на собственном сервере (custom server)",
+   "severity": "HIGH",
+   "cvss": 8.3,
+   "level": "P1",
+   "affected": [
+    ">=14.1.1 <15.5.21",
+    ">=16.0.0 <16.2.11"
+   ],
+   "fixed": [
+    "15.5.21",
+    "16.2.11"
+   ],
+   "published": "2026-07-22",
+   "source": "https://github.com/advisories/GHSA-89xv-2m56-2m9x"
+  },
+  {
+   "package": "next",
+   "ecosystem": "npm",
+   "id": "CVE-2026-64645",
+   "aliases": [
+    "GHSA-p9j2-gv94-2wf4"
+   ],
+   "title_ru": "Next.js: SSRF в rewrites через подставленное атакующим имя хоста",
+   "severity": "HIGH",
+   "cvss": 8.3,
+   "level": "P1",
+   "affected": [
+    ">=12.0.0 <15.5.21",
+    ">=16.0.0 <16.2.11"
+   ],
+   "fixed": [
+    "15.5.21",
+    "16.2.11"
+   ],
+   "published": "2026-07-22",
+   "source": "https://github.com/advisories/GHSA-p9j2-gv94-2wf4"
+  },
+  {
+   "package": "next",
+   "ecosystem": "npm",
+   "id": "CVE-2026-64642",
+   "aliases": [
+    "GHSA-6gpp-xcg3-4w24"
+   ],
+   "title_ru": "Next.js: обход middleware/proxy в App Router с Turbopack и одной локалью",
+   "severity": "HIGH",
+   "cvss": 8.3,
+   "level": "P1",
+   "affected": [
+    ">=16.0.0 <16.2.11"
+   ],
+   "fixed": [
+    "16.2.11"
+   ],
+   "published": "2026-07-22",
+   "source": "https://github.com/advisories/GHSA-6gpp-xcg3-4w24"
+  },
+  {
+   "package": "next",
+   "ecosystem": "npm",
+   "id": "CVE-2026-64641",
+   "aliases": [
+    "GHSA-m99w-x7hq-7vfj"
+   ],
+   "title_ru": "Next.js: отказ в обслуживании App Router через Server Actions",
+   "severity": "HIGH",
+   "cvss": 8.2,
+   "level": "P1",
+   "affected": [
+    ">=13.0.0 <15.5.21",
+    ">=16.0.0 <16.2.11"
+   ],
+   "fixed": [
+    "15.5.21",
+    "16.2.11"
+   ],
+   "published": "2026-07-22",
+   "source": "https://github.com/advisories/GHSA-m99w-x7hq-7vfj"
+  },
+  {
+   "package": "next",
+   "ecosystem": "npm",
+   "id": "CVE-2026-45109",
+   "aliases": [
+    "GHSA-26hh-7cqf-hhc6"
+   ],
+   "title_ru": "Next.js: обход middleware/proxy через segment-prefetch маршруты (доработка неполного исправления)",
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "level": "P1",
+   "affected": [
+    ">=15.2.0 <15.5.18",
+    ">=16.0.0 <16.2.6"
+   ],
+   "fixed": [
+    "15.5.18",
+    "16.2.6"
+   ],
+   "published": "2026-05-11",
+   "source": "https://github.com/advisories/GHSA-26hh-7cqf-hhc6"
+  },
+  {
+   "package": "next",
+   "ecosystem": "npm",
+   "id": "CVE-2026-44575",
+   "aliases": [
+    "GHSA-267c-6grr-h53f"
+   ],
+   "title_ru": "Next.js: обход middleware/proxy в App Router через segment-prefetch маршруты",
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "level": "P1",
+   "affected": [
+    ">=15.2.0 <15.5.16",
+    ">=16.0.0 <16.2.5"
+   ],
+   "fixed": [
+    "15.5.16",
+    "16.2.5"
+   ],
+   "published": "2026-05-11",
+   "source": "https://github.com/advisories/GHSA-267c-6grr-h53f"
+  },
+  {
+   "package": "next",
+   "ecosystem": "npm",
+   "id": "CVE-2026-44574",
+   "aliases": [
+    "GHSA-492v-c6pp-mqqv"
+   ],
+   "title_ru": "Next.js: обход middleware/proxy через подстановку параметров динамического маршрута",
+   "severity": "HIGH",
+   "cvss": 8.1,
+   "level": "P1",
+   "affected": [
+    ">=15.4.0 <15.5.16",
+    ">=16.0.0 <16.2.5"
+   ],
+   "fixed": [
+    "15.5.16",
+    "16.2.5"
+   ],
+   "published": "2026-05-11",
+   "source": "https://github.com/advisories/GHSA-492v-c6pp-mqqv"
+  },
+  {
+   "package": "next",
+   "ecosystem": "npm",
+   "id": "CVE-2026-44573",
+   "aliases": [
+    "GHSA-36qx-fr4f-26g5"
+   ],
+   "title_ru": "Next.js: обход middleware/proxy в Pages Router с i18n",
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "level": "P1",
+   "affected": [
+    ">=12.2.0 <15.5.16",
+    ">=16.0.0 <16.2.5"
+   ],
+   "fixed": [
+    "15.5.16",
+    "16.2.5"
+   ],
+   "published": "2026-05-11",
+   "source": "https://github.com/advisories/GHSA-36qx-fr4f-26g5"
+  },
+  {
+   "package": "next",
+   "ecosystem": "npm",
+   "id": "CVE-2026-44578",
+   "aliases": [
+    "GHSA-c4j6-fc7j-m34r"
+   ],
+   "title_ru": "Next.js: SSRF в приложениях с WebSocket upgrade",
+   "severity": "HIGH",
+   "cvss": 8.6,
+   "level": "P1",
+   "affected": [
+    ">=13.4.13 <15.5.16",
+    ">=16.0.0 <16.2.5"
+   ],
+   "fixed": [
+    "15.5.16",
+    "16.2.5"
+   ],
+   "published": "2026-05-11",
+   "source": "https://github.com/advisories/GHSA-c4j6-fc7j-m34r"
+  },
+  {
+   "package": "next",
+   "ecosystem": "npm",
+   "id": "CVE-2026-44579",
+   "aliases": [
+    "GHSA-mg66-mrh9-m8jx"
+   ],
+   "title_ru": "Next.js: отказ в обслуживании через исчерпание соединений при Cache Components",
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "level": "P1",
+   "affected": [
+    ">=15.0.0 <15.5.16",
+    ">=16.0.0 <16.2.5"
+   ],
+   "fixed": [
+    "15.5.16",
+    "16.2.5"
+   ],
+   "published": "2026-05-11",
+   "source": "https://github.com/advisories/GHSA-mg66-mrh9-m8jx"
+  },
+  {
+   "package": "next",
+   "ecosystem": "npm",
+   "id": "GHSA-8h8q-6873-q5fj",
+   "aliases": [],
+   "title_ru": "Next.js: отказ в обслуживании через Server Components (май 2026)",
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "level": "P1",
+   "affected": [
+    ">=13.0.0 <15.5.16",
+    ">=16.0.0 <16.2.5"
+   ],
+   "fixed": [
+    "15.5.16",
+    "16.2.5"
+   ],
+   "published": "2026-05-11",
+   "source": "https://github.com/advisories/GHSA-8h8q-6873-q5fj"
+  },
+  {
+   "package": "next",
+   "ecosystem": "npm",
+   "id": "GHSA-q4gf-8mx6-v5v3",
+   "aliases": [],
+   "title_ru": "Next.js: отказ в обслуживании через Server Components (апрель 2026)",
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "level": "P1",
+   "affected": [
+    ">=13.0.0 <15.5.15",
+    ">=16.0.0-beta.0 <16.2.3"
+   ],
+   "fixed": [
+    "15.5.15",
+    "16.2.3"
+   ],
+   "published": "2026-04-10",
+   "source": "https://github.com/advisories/GHSA-q4gf-8mx6-v5v3"
+  },
+  {
+   "package": "next",
+   "ecosystem": "npm",
+   "id": "GHSA-h25m-26qc-wcjf",
+   "aliases": [],
+   "title_ru": "Next.js: отказ в обслуживании при десериализации запросов к Server Components (январь 2026)",
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "level": "P1",
+   "affected": [
+    ">=13.0.0 <15.0.8",
+    ">=15.1.1-canary.0 <15.1.12",
+    ">=15.2.0-canary.0 <15.2.9",
+    ">=15.3.0-canary.0 <15.3.9",
+    ">=15.4.0-canary.0 <15.4.11",
+    ">=15.5.1-canary.0 <15.5.10",
+    ">=15.6.0-canary.0 <15.6.0-canary.61",
+    ">=16.0.0-beta.0 <16.0.11",
+    ">=16.1.0-canary.0 <16.1.5"
+   ],
+   "fixed": [
+    "15.0.8",
+    "15.1.12",
+    "15.2.9",
+    "15.3.9",
+    "15.4.11",
+    "15.5.10",
+    "15.6.0-canary.61",
+    "16.0.11",
+    "16.1.5"
+   ],
+   "published": "2026-01-28",
+   "source": "https://github.com/advisories/GHSA-h25m-26qc-wcjf"
+  },
+  {
+   "package": "next",
+   "ecosystem": "npm",
+   "id": "GHSA-5j59-xgg2-r9c4",
+   "aliases": [],
+   "title_ru": "Next.js: отказ в обслуживании через Server Components, неполное исправление декабря 2025",
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "level": "P1",
+   "affected": [
+    ">=13.3.1-canary.0 <14.2.35",
+    ">=15.0.6 <15.0.7",
+    ">=15.1.10 <15.1.11",
+    ">=15.2.7 <15.2.8",
+    ">=15.3.7 <15.3.8",
+    ">=15.4.9 <15.4.10",
+    ">=15.5.8 <15.5.9",
+    ">=15.6.0-canary.59 <15.6.0-canary.60",
+    ">=16.0.9 <16.0.10",
+    ">=16.1.0-canary.17 <16.1.0-canary.19"
+   ],
+   "fixed": [
+    "14.2.35",
+    "15.0.7",
+    "15.1.11",
+    "15.2.8",
+    "15.3.8",
+    "15.4.10",
+    "15.5.9",
+    "15.6.0-canary.60",
+    "16.0.10",
+    "16.1.0-canary.19"
+   ],
+   "published": "2025-12-12",
+   "source": "https://github.com/advisories/GHSA-5j59-xgg2-r9c4"
+  },
+  {
+   "package": "next",
+   "ecosystem": "npm",
+   "id": "GHSA-mwv6-3258-q52c",
+   "aliases": [],
+   "title_ru": "Next.js: отказ в обслуживании через Server Components (декабрь 2025, CVE-2025-55184 в React)",
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "level": "P1",
+   "affected": [
+    ">=13.3.0 <14.2.34",
+    ">=15.0.0-canary.0 <15.0.6",
+    ">=15.1.1-canary.0 <15.1.10",
+    ">=15.2.0-canary.0 <15.2.7",
+    ">=15.3.0-canary.0 <15.3.7",
+    ">=15.4.0-canary.0 <15.4.9",
+    ">=15.5.1-canary.0 <15.5.8",
+    ">=15.6.0-canary.0 <15.6.0-canary.59",
+    ">=16.0.0-beta.0 <16.0.9",
+    ">=16.1.0-canary.0 <16.1.0-canary.17"
+   ],
+   "fixed": [
+    "14.2.34",
+    "15.0.6",
+    "15.1.10",
+    "15.2.7",
+    "15.3.7",
+    "15.4.9",
+    "15.5.8",
+    "15.6.0-canary.59",
+    "16.0.9",
+    "16.1.0-canary.17"
+   ],
+   "published": "2025-12-11",
+   "source": "https://github.com/advisories/GHSA-mwv6-3258-q52c"
+  },
+  {
+   "package": "next",
+   "ecosystem": "npm",
+   "id": "GHSA-w37m-7fhw-fmv9",
+   "aliases": [],
+   "title_ru": "Next.js: утечка исходного кода Server Actions (декабрь 2025, CVE-2025-55183 в React)",
+   "severity": "MODERATE",
+   "cvss": 5.3,
+   "level": "P2",
+   "affected": [
+    ">=15.0.0-canary.0 <15.0.6",
+    ">=15.1.1-canary.0 <15.1.10",
+    ">=15.2.0-canary.0 <15.2.7",
+    ">=15.3.0-canary.0 <15.3.7",
+    ">=15.4.0-canary.0 <15.4.9",
+    ">=15.5.1-canary.0 <15.5.8",
+    ">=15.6.0-canary.0 <15.6.0-canary.59",
+    ">=16.0.0-beta.0 <16.0.9",
+    ">=16.1.0-canary.0 <16.1.0-canary.17"
+   ],
+   "fixed": [
+    "15.0.6",
+    "15.1.10",
+    "15.2.7",
+    "15.3.7",
+    "15.4.9",
+    "15.5.8",
+    "15.6.0-canary.59",
+    "16.0.9",
+    "16.1.0-canary.17"
+   ],
+   "published": "2025-12-11",
+   "source": "https://github.com/advisories/GHSA-w37m-7fhw-fmv9"
+  },
+  {
+   "package": "next",
+   "ecosystem": "npm",
+   "id": "GHSA-9qr9-h5gf-34mp",
+   "aliases": [
+    "CVE-2025-66478"
+   ],
+   "title_ru": "Next.js: удалённое выполнение кода через протокол React Flight (React2Shell, CVE-2025-55182)",
+   "severity": "CRITICAL",
+   "cvss": 10.0,
+   "level": "P0",
+   "affected": [
+    ">=14.3.0-canary.77 <15.0.5",
+    ">=15.2.0-canary.0 <15.2.6",
+    ">=15.3.0-canary.0 <15.3.6",
+    ">=15.4.0-canary.0 <15.4.8",
+    ">=16.0.0-canary.0 <16.0.7",
+    ">=15.1.0-canary.0 <15.1.9",
+    ">=15.5.0-canary.0 <15.5.7"
+   ],
+   "fixed": [
+    "15.0.5",
+    "15.2.6",
+    "15.3.6",
+    "15.4.8",
+    "16.0.7",
+    "15.1.9",
+    "15.5.7"
+   ],
+   "published": "2025-12-03",
+   "source": "https://github.com/advisories/GHSA-9qr9-h5gf-34mp",
+   "note": "CVE-2025-66478 отозван как дубликат CVE-2025-55182"
+  },
+  {
+   "package": "next",
+   "ecosystem": "npm",
+   "id": "CVE-2025-29927",
+   "aliases": [
+    "GHSA-f82v-jwr5-mffw"
+   ],
+   "title_ru": "Next.js: обход авторизации в middleware через заголовок x-middleware-subrequest",
+   "severity": "CRITICAL",
+   "cvss": 9.1,
+   "level": "P0",
+   "affected": [
+    ">=13.0.0 <13.5.9",
+    ">=14.0.0 <14.2.25",
+    ">=15.0.0 <15.2.3",
+    ">=12.0.0 <12.3.5"
+   ],
+   "fixed": [
+    "13.5.9",
+    "14.2.25",
+    "15.2.3",
+    "12.3.5"
+   ],
+   "published": "2025-03-21",
+   "source": "https://github.com/advisories/GHSA-f82v-jwr5-mffw"
+  },
+  {
+   "package": "next",
+   "ecosystem": "npm",
+   "id": "CVE-2024-51479",
+   "aliases": [
+    "GHSA-7gfc-8cq8-jh5f"
+   ],
+   "title_ru": "Next.js: обход авторизации в middleware для страниц в корне приложения",
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "level": "P1",
+   "affected": [
+    ">=9.5.5 <14.2.15"
+   ],
+   "fixed": [
+    "14.2.15"
+   ],
+   "published": "2024-12-17",
+   "source": "https://github.com/advisories/GHSA-7gfc-8cq8-jh5f"
+  },
+  {
+   "package": "next",
+   "ecosystem": "npm",
+   "id": "CVE-2024-46982",
+   "aliases": [
+    "GHSA-gp8f-8m3g-qvj9"
+   ],
+   "title_ru": "Next.js: отравление кэша (cache poisoning) в Pages Router",
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "level": "P1",
+   "affected": [
+    ">=13.5.1 <13.5.7",
+    ">=14.0.0 <14.2.10"
+   ],
+   "fixed": [
+    "13.5.7",
+    "14.2.10"
+   ],
+   "published": "2024-09-17",
+   "source": "https://github.com/advisories/GHSA-gp8f-8m3g-qvj9"
+  },
+  {
+   "package": "next",
+   "ecosystem": "npm",
+   "id": "CVE-2024-34351",
+   "aliases": [
+    "GHSA-fr5h-rqp8-mj6g"
+   ],
+   "title_ru": "Next.js: SSRF в Server Actions через заголовок Host",
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "level": "P1",
+   "affected": [
+    ">=13.4.0 <14.1.1"
+   ],
+   "fixed": [
+    "14.1.1"
+   ],
+   "published": "2024-05-09",
+   "source": "https://github.com/advisories/GHSA-fr5h-rqp8-mj6g"
+  },
+  {
+   "package": "next",
+   "ecosystem": "npm",
+   "id": "CVE-2026-27978",
+   "aliases": [
+    "GHSA-mq59-m269-xvcx"
+   ],
+   "title_ru": "Next.js: обход защиты CSRF у Server Actions через Origin: null",
+   "severity": "MODERATE",
+   "cvss": 5.3,
+   "level": "P2",
+   "affected": [
+    ">=16.0.1 <16.1.7"
+   ],
+   "fixed": [
+    "16.1.7"
+   ],
+   "published": "2026-03-17",
+   "source": "https://github.com/advisories/GHSA-mq59-m269-xvcx"
+  },
+  {
+   "package": "next",
+   "ecosystem": "npm",
+   "id": "CVE-2025-57822",
+   "aliases": [
+    "GHSA-4342-x723-ch2f"
+   ],
+   "title_ru": "Next.js: SSRF из-за неверной обработки redirect в middleware",
+   "severity": "MODERATE",
+   "cvss": 6.5,
+   "level": "P2",
+   "affected": [
+    ">=15.0.0-canary.0 <15.4.7",
+    ">=0.9.9 <14.2.32"
+   ],
+   "fixed": [
+    "15.4.7",
+    "14.2.32"
+   ],
+   "published": "2025-08-29",
+   "source": "https://github.com/advisories/GHSA-4342-x723-ch2f"
+  },
+  {
+   "package": "next",
+   "ecosystem": "npm",
+   "id": "CVE-2026-64643",
+   "aliases": [
+    "GHSA-955p-x3mx-jcvp"
+   ],
+   "title_ru": "Next.js: раскрытие адресов внутренних Server Functions без входа (ID экшенов в публичных чанках)",
+   "severity": "MODERATE",
+   "cvss": 6.3,
+   "level": "P2",
+   "affected": [
+    ">=13.0.0 <15.5.21",
+    ">=16.0.0 <16.2.11"
+   ],
+   "fixed": [
+    "15.5.21",
+    "16.2.11"
+   ],
+   "published": "2026-07-22",
+   "source": "https://github.com/advisories/GHSA-955p-x3mx-jcvp"
+  },
+  {
+   "package": "next",
+   "ecosystem": "npm",
+   "id": "CVE-2026-64644",
+   "aliases": [
+    "GHSA-q8wf-6r8g-63ch"
+   ],
+   "title_ru": "Next.js: отказ в обслуживании /_next/image через вредоносные SVG с внешних хостов",
+   "severity": "MODERATE",
+   "cvss": 6.3,
+   "level": "P2",
+   "affected": [
+    ">=15.5.0 <15.5.21",
+    ">=16.0.0 <16.2.11"
+   ],
+   "fixed": [
+    "15.5.21",
+    "16.2.11"
+   ],
+   "published": "2026-07-22",
+   "source": "https://github.com/advisories/GHSA-q8wf-6r8g-63ch"
+  },
+  {
+   "package": "next",
+   "ecosystem": "npm",
+   "id": "CVE-2026-64646",
+   "aliases": [
+    "GHSA-4c39-4ccg-62r3"
+   ],
+   "title_ru": "Next.js: неограниченный размер тела Server Action в Edge runtime (исчерпание памяти)",
+   "severity": "MODERATE",
+   "cvss": 6.3,
+   "level": "P2",
+   "affected": [
+    ">=13.0.0 <15.5.21",
+    ">=16.0.0 <16.2.11"
+   ],
+   "fixed": [
+    "15.5.21",
+    "16.2.11"
+   ],
+   "published": "2026-07-22",
+   "source": "https://github.com/advisories/GHSA-4c39-4ccg-62r3"
+  },
+  {
+   "package": "next",
+   "ecosystem": "npm",
+   "id": "CVE-2026-64647",
+   "aliases": [
+    "GHSA-4633-3j49-mh5q"
+   ],
+   "title_ru": "Next.js: подмена кэшированного ответа fetch для тел с неверным UTF-8 (утечка чужого ответа)",
+   "severity": "MODERATE",
+   "cvss": 6.3,
+   "level": "P2",
+   "affected": [
+    ">=13.0.0 <15.5.21",
+    ">=16.0.0 <16.2.11"
+   ],
+   "fixed": [
+    "15.5.21",
+    "16.2.11"
+   ],
+   "published": "2026-07-22",
+   "source": "https://github.com/advisories/GHSA-4633-3j49-mh5q"
+  },
+  {
+   "package": "next",
+   "ecosystem": "npm",
+   "id": "CVE-2026-64648",
+   "aliases": [
+    "GHSA-68g3-v927-f742"
+   ],
+   "title_ru": "Next.js: подмена кэшированного ответа fetch для запросов с телом (утечка чужого ответа)",
+   "severity": "MODERATE",
+   "cvss": 6.0,
+   "level": "P2",
+   "affected": [
+    ">=13.0.0 <15.5.21",
+    ">=16.0.0 <16.2.11"
+   ],
+   "fixed": [
+    "15.5.21",
+    "16.2.11"
+   ],
+   "published": "2026-07-22",
+   "source": "https://github.com/advisories/GHSA-68g3-v927-f742"
+  },
+  {
+   "package": "next",
+   "ecosystem": "npm",
+   "id": "CVE-2025-49826",
+   "aliases": [
+    "GHSA-67rr-84xm-4c7r"
+   ],
+   "title_ru": "Next.js: отказ в обслуживании через отравление кэша ответом 204 на статических страницах",
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "level": "P1",
+   "affected": [
+    ">=15.0.4-canary.51 <15.1.8"
+   ],
+   "fixed": [
+    "15.1.8"
+   ],
+   "published": "2025-07-03",
+   "source": "https://github.com/advisories/GHSA-67rr-84xm-4c7r"
+  },
+  {
+   "package": "next",
+   "ecosystem": "npm",
+   "id": "CVE-2024-39693",
+   "aliases": [
+    "GHSA-fq54-2j52-jc42"
+   ],
+   "title_ru": "Next.js: отказ в обслуживании (падение сервера одним запросом)",
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "level": "P1",
+   "affected": [
+    ">=13.3.1 <13.5.0"
+   ],
+   "fixed": [
+    "13.5.0"
+   ],
+   "published": "2024-07-10",
+   "source": "https://github.com/advisories/GHSA-fq54-2j52-jc42"
+  },
+  {
+   "package": "next",
+   "ecosystem": "npm",
+   "id": "CVE-2024-34350",
+   "aliases": [
+    "GHSA-77r5-gw3j-2mpf"
+   ],
+   "title_ru": "Next.js: HTTP request smuggling в rewrites (подмена ответов в очереди)",
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "level": "P1",
+   "affected": [
+    ">=13.4.0 <13.5.1"
+   ],
+   "fixed": [
+    "13.5.1"
+   ],
+   "published": "2024-05-09",
+   "source": "https://github.com/advisories/GHSA-77r5-gw3j-2mpf"
+  },
+  {
+   "package": "react-server-dom-webpack",
+   "ecosystem": "npm",
+   "id": "CVE-2025-55182",
+   "aliases": [
+    "GHSA-fv66-9v8q-g76r"
+   ],
+   "title_ru": "React Server Components: удалённое выполнение кода без входа (React2Shell)",
+   "severity": "CRITICAL",
+   "cvss": 10.0,
+   "level": "P0",
+   "affected": [
+    ">=19.1.0 <19.1.2",
+    "=19.2.0",
+    "=19.0.0"
+   ],
+   "fixed": [
+    "19.1.2",
+    "19.2.1",
+    "19.0.1"
+   ],
+   "published": "2025-12-03",
+   "source": "https://github.com/advisories/GHSA-fv66-9v8q-g76r"
+  },
+  {
+   "package": "react-server-dom-turbopack",
+   "ecosystem": "npm",
+   "id": "CVE-2025-55182",
+   "aliases": [
+    "GHSA-fv66-9v8q-g76r"
+   ],
+   "title_ru": "React Server Components: удалённое выполнение кода без входа (React2Shell)",
+   "severity": "CRITICAL",
+   "cvss": 10.0,
+   "level": "P0",
+   "affected": [
+    ">=19.1.0 <19.1.2",
+    "=19.2.0",
+    "=19.0.0"
+   ],
+   "fixed": [
+    "19.1.2",
+    "19.2.1",
+    "19.0.1"
+   ],
+   "published": "2025-12-03",
+   "source": "https://github.com/advisories/GHSA-fv66-9v8q-g76r"
+  },
+  {
+   "package": "react-server-dom-parcel",
+   "ecosystem": "npm",
+   "id": "CVE-2025-55182",
+   "aliases": [
+    "GHSA-fv66-9v8q-g76r"
+   ],
+   "title_ru": "React Server Components: удалённое выполнение кода без входа (React2Shell)",
+   "severity": "CRITICAL",
+   "cvss": 10.0,
+   "level": "P0",
+   "affected": [
+    ">=19.1.0 <19.1.2",
+    "=19.2.0",
+    "=19.0.0"
+   ],
+   "fixed": [
+    "19.1.2",
+    "19.2.1",
+    "19.0.1"
+   ],
+   "published": "2025-12-03",
+   "source": "https://github.com/advisories/GHSA-fv66-9v8q-g76r"
+  },
+  {
+   "package": "react-server-dom-parcel",
+   "ecosystem": "npm",
+   "id": "CVE-2025-55183",
+   "aliases": [
+    "GHSA-925w-6v3x-g4j4"
+   ],
+   "title_ru": "React Server Components: утечка исходного кода серверных функций",
+   "severity": "MODERATE",
+   "cvss": 5.3,
+   "level": "P2",
+   "affected": [
+    ">=19.0.0 <19.0.2",
+    ">=19.1.0 <19.1.3",
+    ">=19.2.0 <19.2.2"
+   ],
+   "fixed": [
+    "19.0.2",
+    "19.1.3",
+    "19.2.2"
+   ],
+   "published": "2025-12-11",
+   "source": "https://github.com/advisories/GHSA-925w-6v3x-g4j4"
+  },
+  {
+   "package": "react-server-dom-turbopack",
+   "ecosystem": "npm",
+   "id": "CVE-2025-55183",
+   "aliases": [
+    "GHSA-925w-6v3x-g4j4"
+   ],
+   "title_ru": "React Server Components: утечка исходного кода серверных функций",
+   "severity": "MODERATE",
+   "cvss": 5.3,
+   "level": "P2",
+   "affected": [
+    ">=19.0.0 <19.0.2",
+    ">=19.1.0 <19.1.3",
+    ">=19.2.0 <19.2.2"
+   ],
+   "fixed": [
+    "19.0.2",
+    "19.1.3",
+    "19.2.2"
+   ],
+   "published": "2025-12-11",
+   "source": "https://github.com/advisories/GHSA-925w-6v3x-g4j4"
+  },
+  {
+   "package": "react-server-dom-webpack",
+   "ecosystem": "npm",
+   "id": "CVE-2025-55183",
+   "aliases": [
+    "GHSA-925w-6v3x-g4j4"
+   ],
+   "title_ru": "React Server Components: утечка исходного кода серверных функций",
+   "severity": "MODERATE",
+   "cvss": 5.3,
+   "level": "P2",
+   "affected": [
+    ">=19.0.0 <19.0.2",
+    ">=19.1.0 <19.1.3",
+    ">=19.2.0 <19.2.2"
+   ],
+   "fixed": [
+    "19.0.2",
+    "19.1.3",
+    "19.2.2"
+   ],
+   "published": "2025-12-11",
+   "source": "https://github.com/advisories/GHSA-925w-6v3x-g4j4"
+  },
+  {
+   "package": "react-server-dom-parcel",
+   "ecosystem": "npm",
+   "id": "CVE-2025-55184",
+   "aliases": [
+    "GHSA-2m3v-v2m8-q956"
+   ],
+   "title_ru": "React Server Components: отказ в обслуживании (декабрь 2025)",
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "level": "P1",
+   "affected": [
+    ">=19.0.0 <19.0.2",
+    ">=19.1.0 <19.1.3",
+    ">=19.2.0 <19.2.2"
+   ],
+   "fixed": [
+    "19.0.2",
+    "19.1.3",
+    "19.2.2"
+   ],
+   "published": "2025-12-11",
+   "source": "https://github.com/advisories/GHSA-2m3v-v2m8-q956"
+  },
+  {
+   "package": "react-server-dom-turbopack",
+   "ecosystem": "npm",
+   "id": "CVE-2025-55184",
+   "aliases": [
+    "GHSA-2m3v-v2m8-q956"
+   ],
+   "title_ru": "React Server Components: отказ в обслуживании (декабрь 2025)",
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "level": "P1",
+   "affected": [
+    ">=19.0.0 <19.0.2",
+    ">=19.1.0 <19.1.3",
+    ">=19.2.0 <19.2.2"
+   ],
+   "fixed": [
+    "19.0.2",
+    "19.1.3",
+    "19.2.2"
+   ],
+   "published": "2025-12-11",
+   "source": "https://github.com/advisories/GHSA-2m3v-v2m8-q956"
+  },
+  {
+   "package": "react-server-dom-webpack",
+   "ecosystem": "npm",
+   "id": "CVE-2025-55184",
+   "aliases": [
+    "GHSA-2m3v-v2m8-q956"
+   ],
+   "title_ru": "React Server Components: отказ в обслуживании (декабрь 2025)",
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "level": "P1",
+   "affected": [
+    ">=19.0.0 <19.0.2",
+    ">=19.1.0 <19.1.3",
+    ">=19.2.0 <19.2.2"
+   ],
+   "fixed": [
+    "19.0.2",
+    "19.1.3",
+    "19.2.2"
+   ],
+   "published": "2025-12-11",
+   "source": "https://github.com/advisories/GHSA-2m3v-v2m8-q956"
+  },
+  {
+   "package": "react-server-dom-parcel",
+   "ecosystem": "npm",
+   "id": "CVE-2025-67779",
+   "aliases": [
+    "GHSA-7gmr-mq3h-m5h9"
+   ],
+   "title_ru": "React Server Components: отказ в обслуживании, неполное исправление CVE-2025-55184",
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "level": "P1",
+   "affected": [
+    ">=19.0.2 <19.0.3",
+    ">=19.1.3 <19.1.4",
+    ">=19.2.2 <19.2.3"
+   ],
+   "fixed": [
+    "19.0.3",
+    "19.1.4",
+    "19.2.3"
+   ],
+   "published": "2025-12-12",
+   "source": "https://github.com/advisories/GHSA-7gmr-mq3h-m5h9"
+  },
+  {
+   "package": "react-server-dom-turbopack",
+   "ecosystem": "npm",
+   "id": "CVE-2025-67779",
+   "aliases": [
+    "GHSA-7gmr-mq3h-m5h9"
+   ],
+   "title_ru": "React Server Components: отказ в обслуживании, неполное исправление CVE-2025-55184",
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "level": "P1",
+   "affected": [
+    ">=19.0.2 <19.0.3",
+    ">=19.1.3 <19.1.4",
+    ">=19.2.2 <19.2.3"
+   ],
+   "fixed": [
+    "19.0.3",
+    "19.1.4",
+    "19.2.3"
+   ],
+   "published": "2025-12-12",
+   "source": "https://github.com/advisories/GHSA-7gmr-mq3h-m5h9"
+  },
+  {
+   "package": "react-server-dom-webpack",
+   "ecosystem": "npm",
+   "id": "CVE-2025-67779",
+   "aliases": [
+    "GHSA-7gmr-mq3h-m5h9"
+   ],
+   "title_ru": "React Server Components: отказ в обслуживании, неполное исправление CVE-2025-55184",
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "level": "P1",
+   "affected": [
+    ">=19.0.2 <19.0.3",
+    ">=19.1.3 <19.1.4",
+    ">=19.2.2 <19.2.3"
+   ],
+   "fixed": [
+    "19.0.3",
+    "19.1.4",
+    "19.2.3"
+   ],
+   "published": "2025-12-12",
+   "source": "https://github.com/advisories/GHSA-7gmr-mq3h-m5h9"
+  },
+  {
+   "package": "react-server-dom-parcel",
+   "ecosystem": "npm",
+   "id": "CVE-2026-23864",
+   "aliases": [
+    "GHSA-83fc-fqcc-2hmg"
+   ],
+   "title_ru": "React Server Components: несколько уязвимостей отказа в обслуживании (январь 2026)",
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "level": "P1",
+   "affected": [
+    ">=19.0.0 <19.0.4",
+    ">=19.1.0-canary-7130d0c6-20241212 <19.1.5",
+    ">=19.2.0-canary-63779030-20250328 <19.2.4"
+   ],
+   "fixed": [
+    "19.0.4",
+    "19.1.5",
+    "19.2.4"
+   ],
+   "published": "2026-01-29",
+   "source": "https://github.com/advisories/GHSA-83fc-fqcc-2hmg"
+  },
+  {
+   "package": "react-server-dom-turbopack",
+   "ecosystem": "npm",
+   "id": "CVE-2026-23864",
+   "aliases": [
+    "GHSA-83fc-fqcc-2hmg"
+   ],
+   "title_ru": "React Server Components: несколько уязвимостей отказа в обслуживании (январь 2026)",
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "level": "P1",
+   "affected": [
+    ">=19.1.0-canary-7130d0c6-20241212 <19.1.5",
+    ">=19.0.0 <19.0.4",
+    ">=19.2.0-canary-63779030-20250328 <19.2.4"
+   ],
+   "fixed": [
+    "19.1.5",
+    "19.0.4",
+    "19.2.4"
+   ],
+   "published": "2026-01-29",
+   "source": "https://github.com/advisories/GHSA-83fc-fqcc-2hmg"
+  },
+  {
+   "package": "react-server-dom-webpack",
+   "ecosystem": "npm",
+   "id": "CVE-2026-23864",
+   "aliases": [
+    "GHSA-83fc-fqcc-2hmg"
+   ],
+   "title_ru": "React Server Components: несколько уязвимостей отказа в обслуживании (январь 2026)",
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "level": "P1",
+   "affected": [
+    ">=19.2.0-canary-63779030-20250328 <19.2.4",
+    ">=19.1.0-canary-7130d0c6-20241212 <19.1.5",
+    ">=19.0.0 <19.0.4"
+   ],
+   "fixed": [
+    "19.2.4",
+    "19.1.5",
+    "19.0.4"
+   ],
+   "published": "2026-01-29",
+   "source": "https://github.com/advisories/GHSA-83fc-fqcc-2hmg"
+  },
+  {
+   "package": "react-server-dom-parcel",
+   "ecosystem": "npm",
+   "id": "CVE-2026-23869",
+   "aliases": [
+    "GHSA-479c-33wc-g2pg"
+   ],
+   "title_ru": "React Server Components: отказ в обслуживании (апрель 2026)",
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "level": "P1",
+   "affected": [
+    ">=19.0.0 <19.0.5",
+    ">=19.1.0 <19.1.6",
+    ">=19.2.0 <19.2.5"
+   ],
+   "fixed": [
+    "19.0.5",
+    "19.1.6",
+    "19.2.5"
+   ],
+   "published": "2026-04-10",
+   "source": "https://github.com/advisories/GHSA-479c-33wc-g2pg"
+  },
+  {
+   "package": "react-server-dom-turbopack",
+   "ecosystem": "npm",
+   "id": "CVE-2026-23869",
+   "aliases": [
+    "GHSA-479c-33wc-g2pg"
+   ],
+   "title_ru": "React Server Components: отказ в обслуживании (апрель 2026)",
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "level": "P1",
+   "affected": [
+    ">=19.0.0 <19.0.5",
+    ">=19.1.0 <19.1.6",
+    ">=19.2.0 <19.2.5"
+   ],
+   "fixed": [
+    "19.0.5",
+    "19.1.6",
+    "19.2.5"
+   ],
+   "published": "2026-04-10",
+   "source": "https://github.com/advisories/GHSA-479c-33wc-g2pg"
+  },
+  {
+   "package": "react-server-dom-webpack",
+   "ecosystem": "npm",
+   "id": "CVE-2026-23869",
+   "aliases": [
+    "GHSA-479c-33wc-g2pg"
+   ],
+   "title_ru": "React Server Components: отказ в обслуживании (апрель 2026)",
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "level": "P1",
+   "affected": [
+    ">=19.0.0 <19.0.5",
+    ">=19.1.0 <19.1.6",
+    ">=19.2.0 <19.2.5"
+   ],
+   "fixed": [
+    "19.0.5",
+    "19.1.6",
+    "19.2.5"
+   ],
+   "published": "2026-04-10",
+   "source": "https://github.com/advisories/GHSA-479c-33wc-g2pg"
+  },
+  {
+   "package": "react-server-dom-parcel",
+   "ecosystem": "npm",
+   "id": "CVE-2026-23870",
+   "aliases": [
+    "GHSA-rv78-f8rc-xrxh"
+   ],
+   "title_ru": "React Server Components: отказ в обслуживании (май 2026)",
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "level": "P1",
+   "affected": [
+    ">=19.0.0 <19.0.6",
+    ">=19.1.0 <19.1.7",
+    ">=19.2.0 <19.2.6"
+   ],
+   "fixed": [
+    "19.0.6",
+    "19.1.7",
+    "19.2.6"
+   ],
+   "published": "2026-05-11",
+   "source": "https://github.com/advisories/GHSA-rv78-f8rc-xrxh"
+  },
+  {
+   "package": "react-server-dom-turbopack",
+   "ecosystem": "npm",
+   "id": "CVE-2026-23870",
+   "aliases": [
+    "GHSA-rv78-f8rc-xrxh"
+   ],
+   "title_ru": "React Server Components: отказ в обслуживании (май 2026)",
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "level": "P1",
+   "affected": [
+    ">=19.0.0 <19.0.6",
+    ">=19.1.0 <19.1.7",
+    ">=19.2.0 <19.2.6"
+   ],
+   "fixed": [
+    "19.0.6",
+    "19.1.7",
+    "19.2.6"
+   ],
+   "published": "2026-05-11",
+   "source": "https://github.com/advisories/GHSA-rv78-f8rc-xrxh"
+  },
+  {
+   "package": "react-server-dom-webpack",
+   "ecosystem": "npm",
+   "id": "CVE-2026-23870",
+   "aliases": [
+    "GHSA-rv78-f8rc-xrxh"
+   ],
+   "title_ru": "React Server Components: отказ в обслуживании (май 2026)",
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "level": "P1",
+   "affected": [
+    ">=19.0.0 <19.0.6",
+    ">=19.1.0 <19.1.7",
+    ">=19.2.0 <19.2.6"
+   ],
+   "fixed": [
+    "19.0.6",
+    "19.1.7",
+    "19.2.6"
+   ],
+   "published": "2026-05-11",
+   "source": "https://github.com/advisories/GHSA-rv78-f8rc-xrxh"
+  },
+  {
+   "package": "react-server-dom-webpack",
+   "ecosystem": "npm",
+   "id": "CVE-2026-44907",
+   "aliases": [
+    "GHSA-wx67-qw84-cm4g"
+   ],
+   "title_ru": "React Server Components: отказ в обслуживании в Server Functions (июль 2026)",
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "level": "P1",
+   "affected": [
+    ">=19.0.0 <19.0.8",
+    ">=19.1.0 <19.1.9",
+    ">=19.2.0 <19.2.8"
+   ],
+   "fixed": [
+    "19.0.8",
+    "19.1.9",
+    "19.2.8"
+   ],
+   "published": "2026-07-24",
+   "source": "https://github.com/advisories/GHSA-wx67-qw84-cm4g"
+  },
+  {
+   "package": "react-server-dom-turbopack",
+   "ecosystem": "npm",
+   "id": "CVE-2026-44907",
+   "aliases": [
+    "GHSA-wx67-qw84-cm4g"
+   ],
+   "title_ru": "React Server Components: отказ в обслуживании в Server Functions (июль 2026)",
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "level": "P1",
+   "affected": [
+    ">=19.0.0 <19.0.8",
+    ">=19.1.0 <19.1.9",
+    ">=19.2.0 <19.2.8"
+   ],
+   "fixed": [
+    "19.0.8",
+    "19.1.9",
+    "19.2.8"
+   ],
+   "published": "2026-07-24",
+   "source": "https://github.com/advisories/GHSA-wx67-qw84-cm4g"
+  },
+  {
+   "package": "react-server-dom-parcel",
+   "ecosystem": "npm",
+   "id": "CVE-2026-44907",
+   "aliases": [
+    "GHSA-wx67-qw84-cm4g"
+   ],
+   "title_ru": "React Server Components: отказ в обслуживании в Server Functions (июль 2026)",
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "level": "P1",
+   "affected": [
+    ">=19.1.0 <19.1.9",
+    ">=19.2.0 <19.2.8"
+   ],
+   "fixed": [
+    "19.1.9",
+    "19.2.8"
+   ],
+   "published": "2026-07-24",
+   "source": "https://github.com/advisories/GHSA-wx67-qw84-cm4g"
+  },
+  {
+   "package": "astro",
+   "ecosystem": "npm",
+   "id": "GHSA-26w7-cxv4-gfx2",
+   "aliases": [],
+   "title_ru": "Astro: удалённое выполнение кода через оптимизацию AVIF (sharp и libheif)",
+   "severity": "CRITICAL",
+   "cvss": 9.8,
+   "level": "P0",
+   "affected": [
+    "<7.2.8"
+   ],
+   "fixed": [
+    "7.2.8"
+   ],
+   "published": "2026-09-08",
+   "source": "https://github.com/advisories/GHSA-26w7-cxv4-gfx2"
+  },
+  {
+   "package": "astro",
+   "ecosystem": "npm",
+   "id": "CVE-2026-59731",
+   "aliases": [
+    "GHSA-vj59-8hwv-xxmv"
+   ],
+   "title_ru": "Astro: обход авторизации из-за расхождения нормализации путей при rewrite",
+   "severity": "HIGH",
+   "cvss": 8.2,
+   "level": "P1",
+   "affected": [
+    ">=6.4.7 <6.4.8"
+   ],
+   "fixed": [
+    "6.4.8"
+   ],
+   "published": "2026-07-20",
+   "source": "https://github.com/advisories/GHSA-vj59-8hwv-xxmv"
+  },
+  {
+   "package": "astro",
+   "ecosystem": "npm",
+   "id": "CVE-2026-54299",
+   "aliases": [
+    "GHSA-2pvr-wf23-7pc7"
+   ],
+   "title_ru": "Astro: SSRF через заголовок Host при загрузке пререндеренной страницы ошибки",
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "level": "P1",
+   "affected": [
+    "<6.4.6"
+   ],
+   "fixed": [
+    "6.4.6"
+   ],
+   "published": "2026-06-16",
+   "source": "https://github.com/advisories/GHSA-2pvr-wf23-7pc7"
+  },
+  {
+   "package": "astro",
+   "ecosystem": "npm",
+   "id": "CVE-2026-50146",
+   "aliases": [
+    "GHSA-8hv8-536x-4wqp"
+   ],
+   "title_ru": "Astro: отражённый XSS через неэкранированное имя слота",
+   "severity": "HIGH",
+   "cvss": 7.1,
+   "level": "P1",
+   "affected": [
+    "<6.3.3"
+   ],
+   "fixed": [
+    "6.3.3"
+   ],
+   "published": "2026-06-16",
+   "source": "https://github.com/advisories/GHSA-8hv8-536x-4wqp"
+  },
+  {
+   "package": "astro",
+   "ecosystem": "npm",
+   "id": "CVE-2025-64764",
+   "aliases": [
+    "GHSA-wrwg-2hg8-v723"
+   ],
+   "title_ru": "Astro: отражённый XSS через server islands",
+   "severity": "HIGH",
+   "cvss": 7.1,
+   "level": "P1",
+   "affected": [
+    "<=5.15.6"
+   ],
+   "fixed": [
+    "5.15.8"
+   ],
+   "published": "2025-11-19",
+   "source": "https://github.com/advisories/GHSA-wrwg-2hg8-v723"
+  },
+  {
+   "package": "astro",
+   "ecosystem": "npm",
+   "id": "CVE-2025-59837",
+   "aliases": [
+    "GHSA-qcpr-679q-rhm2"
+   ],
+   "title_ru": "Astro: обход проверки доменов прокси изображений, SSRF и возможный XSS",
+   "severity": "HIGH",
+   "cvss": 7.2,
+   "level": "P1",
+   "affected": [
+    ">=5.13.4 <5.13.10"
+   ],
+   "fixed": [
+    "5.13.10"
+   ],
+   "published": "2025-10-28",
+   "source": "https://github.com/advisories/GHSA-qcpr-679q-rhm2"
+  },
+  {
+   "package": "astro",
+   "ecosystem": "npm",
+   "id": "CVE-2024-56159",
+   "aliases": [
+    "GHSA-49w6-73cw-chjr"
+   ],
+   "title_ru": "Astro: исходный код сервера доступен публично при включённых sourcemaps",
+   "severity": "HIGH",
+   "cvss": 7.8,
+   "level": "P1",
+   "affected": [
+    "<=4.16.17",
+    ">=5.0.0-alpha.0 <5.0.8"
+   ],
+   "fixed": [
+    "4.16.18",
+    "5.0.8"
+   ],
+   "published": "2024-12-19",
+   "source": "https://github.com/advisories/GHSA-49w6-73cw-chjr"
+  },
+  {
+   "package": "astro",
+   "ecosystem": "npm",
+   "id": "CVE-2026-84376",
+   "aliases": [
+    "GHSA-376h-93r7-7g6f"
+   ],
+   "title_ru": "Astro: обход авторизации в middleware из-за проверки base без границы сегмента пути",
+   "severity": "MODERATE",
+   "cvss": 6.3,
+   "level": "P2",
+   "affected": [
+    "<=7.2.3"
+   ],
+   "fixed": [
+    "7.2.4"
+   ],
+   "published": "2026-09-08",
+   "source": "https://github.com/advisories/GHSA-376h-93r7-7g6f"
+  },
+  {
+   "package": "@astrojs/node",
+   "ecosystem": "npm",
+   "id": "CVE-2026-102984",
+   "aliases": [
+    "GHSA-qh8j-hqjv-7m4x"
+   ],
+   "title_ru": "Astro: адаптер @astrojs/node падает от неверного порта в заголовке Host (отказ в обслуживании)",
+   "severity": "HIGH",
+   "cvss": 8.2,
+   "level": "P1",
+   "affected": [
+    "<=11.1.2"
+   ],
+   "fixed": [
+    "11.1.3"
+   ],
+   "published": "2026-09-30",
+   "source": "https://github.com/advisories/GHSA-qh8j-hqjv-7m4x",
+   "note": "только доступность: по умолчанию (standalone) ответ 500, со staticHeaders: true процесс завершается; прокси, отбрасывающий неверный Host, закрывает путь"
+  },
+  {
+   "package": "vite",
+   "ecosystem": "npm",
+   "id": "CVE-2026-53571",
+   "aliases": [
+    "GHSA-fx2h-pf6j-xcff"
+   ],
+   "title_ru": "Vite: обход server.fs.deny через альтернативные пути Windows (dev-сервер)",
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "level": "P1",
+   "affected": [
+    ">=8.0.0 <=8.0.15",
+    ">=7.0.0 <=7.3.4",
+    "<=6.4.2"
+   ],
+   "fixed": [
+    "8.0.16",
+    "7.3.5",
+    "6.4.3"
+   ],
+   "published": "2026-06-15",
+   "source": "https://github.com/advisories/GHSA-fx2h-pf6j-xcff"
+  },
+  {
+   "package": "vite-plus",
+   "ecosystem": "npm",
+   "id": "CVE-2026-53571",
+   "aliases": [
+    "GHSA-fx2h-pf6j-xcff"
+   ],
+   "title_ru": "Vite: обход server.fs.deny через альтернативные пути Windows (dev-сервер)",
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "level": "P1",
+   "affected": [
+    "<=0.1.23"
+   ],
+   "fixed": [
+    "0.1.24"
+   ],
+   "published": "2026-06-15",
+   "source": "https://github.com/advisories/GHSA-fx2h-pf6j-xcff"
+  },
+  {
+   "package": "vite-plus",
+   "ecosystem": "npm",
+   "id": "CVE-2026-53632",
+   "aliases": [
+    "GHSA-v6wh-96g9-6wx3"
+   ],
+   "title_ru": "Vite (launch-editor): утечка хэша NTLMv2 через UNC-путь на Windows (dev-сервер)",
+   "severity": "MODERATE",
+   "cvss": 5.5,
+   "level": "P2",
+   "affected": [
+    "<=0.1.23"
+   ],
+   "fixed": [
+    "0.1.24"
+   ],
+   "published": "2026-06-15",
+   "source": "https://github.com/advisories/GHSA-v6wh-96g9-6wx3"
+  },
+  {
+   "package": "vite",
+   "ecosystem": "npm",
+   "id": "CVE-2026-39364",
+   "aliases": [
+    "GHSA-v2wj-q39q-566r"
+   ],
+   "title_ru": "Vite: обход server.fs.deny через параметры запроса (dev-сервер)",
+   "severity": "HIGH",
+   "cvss": 8.2,
+   "level": "P1",
+   "affected": [
+    ">=8.0.0 <=8.0.4",
+    ">=7.1.0 <=7.3.1"
+   ],
+   "fixed": [
+    "8.0.5",
+    "7.3.2"
+   ],
+   "published": "2026-04-06",
+   "source": "https://github.com/advisories/GHSA-v2wj-q39q-566r"
+  },
+  {
+   "package": "vite",
+   "ecosystem": "npm",
+   "id": "CVE-2026-39363",
+   "aliases": [
+    "GHSA-p9ff-h696-f583"
+   ],
+   "title_ru": "Vite: чтение произвольных файлов через WebSocket dev-сервера",
+   "severity": "HIGH",
+   "cvss": 8.2,
+   "level": "P1",
+   "affected": [
+    ">=8.0.0 <=8.0.4",
+    ">=7.0.0 <=7.3.1",
+    ">=6.0.0 <=6.4.1"
+   ],
+   "fixed": [
+    "8.0.5",
+    "7.3.2",
+    "6.4.2"
+   ],
+   "published": "2026-04-06",
+   "source": "https://github.com/advisories/GHSA-p9ff-h696-f583"
+  },
+  {
+   "package": "vite",
+   "ecosystem": "npm",
+   "id": "CVE-2025-30208",
+   "aliases": [
+    "GHSA-x574-m823-4x7w"
+   ],
+   "title_ru": "Vite: обход server.fs.deny через ?raw?? (чтение файлов с dev-сервера)",
+   "severity": "MODERATE",
+   "cvss": 5.3,
+   "level": "P2",
+   "affected": [
+    ">=6.2.0 <6.2.3",
+    ">=6.1.0 <6.1.2",
+    ">=6.0.0 <6.0.12",
+    ">=5.0.0 <5.4.15",
+    "<4.5.10"
+   ],
+   "fixed": [
+    "6.2.3",
+    "6.1.2",
+    "6.0.12",
+    "5.4.15",
+    "4.5.10"
+   ],
+   "published": "2025-03-25",
+   "source": "https://github.com/advisories/GHSA-x574-m823-4x7w"
+  },
+  {
+   "package": "vite",
+   "ecosystem": "npm",
+   "id": "CVE-2024-52011",
+   "aliases": [
+    "GHSA-c27g-q93r-2cwf"
+   ],
+   "title_ru": "Vite (launch-editor): выполнение команд на Windows через подставленное имя файла (dev-сервер)",
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "level": "P1",
+   "affected": [
+    "<=5.4.8"
+   ],
+   "fixed": [
+    "5.4.9"
+   ],
+   "published": "2026-06-03",
+   "source": "https://github.com/advisories/GHSA-c27g-q93r-2cwf"
+  },
+  {
+   "package": "vite",
+   "ecosystem": "npm",
+   "id": "CVE-2026-53632",
+   "aliases": [
+    "GHSA-v6wh-96g9-6wx3"
+   ],
+   "title_ru": "Vite (launch-editor): утечка хэша NTLMv2 через UNC-путь на Windows (dev-сервер)",
+   "severity": "MODERATE",
+   "cvss": 5.5,
+   "level": "P2",
+   "affected": [
+    ">=8.0.0 <=8.0.15",
+    ">=7.0.0 <=7.3.4",
+    "<=6.4.2"
+   ],
+   "fixed": [
+    "8.0.16",
+    "7.3.5",
+    "6.4.3"
+   ],
+   "published": "2026-06-15",
+   "source": "https://github.com/advisories/GHSA-v6wh-96g9-6wx3"
+  },
+  {
+   "package": "vite",
+   "ecosystem": "npm",
+   "id": "CVE-2024-23331",
+   "aliases": [
+    "GHSA-c24v-8rfc-w8vw"
+   ],
+   "title_ru": "Vite: обход server.fs.deny на файловых системах без учёта регистра (Windows, dev-сервер)",
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "level": "P1",
+   "affected": [
+    ">=2.7.0 <=2.9.16",
+    ">=3.0.0 <=3.2.7",
+    ">=4.0.0 <=4.5.1",
+    ">=5.0.0 <=5.0.11"
+   ],
+   "fixed": [
+    "2.9.17",
+    "3.2.8",
+    "4.5.2",
+    "5.0.12"
+   ],
+   "published": "2024-01-19",
+   "source": "https://github.com/advisories/GHSA-c24v-8rfc-w8vw"
+  },
+  {
+   "package": "sharp",
+   "ecosystem": "npm",
+   "id": "GHSA-rgj7-g3m4-5g8c",
+   "aliases": [],
+   "title_ru": "sharp: уязвимости libheif при обработке HEIF и AVIF",
+   "severity": "HIGH",
+   "cvss": 8.9,
+   "level": "P1",
+   "affected": [
+    "<0.35.4"
+   ],
+   "fixed": [
+    "0.35.4"
+   ],
+   "published": "2026-09-08",
+   "source": "https://github.com/advisories/GHSA-rgj7-g3m4-5g8c"
+  },
+  {
+   "package": "sharp",
+   "ecosystem": "npm",
+   "id": "GHSA-f88m-g3jw-g9cj",
+   "aliases": [],
+   "title_ru": "sharp: унаследованные уязвимости libvips",
+   "severity": "HIGH",
+   "cvss": 7.0,
+   "level": "P1",
+   "affected": [
+    "<0.35.0"
+   ],
+   "fixed": [
+    "0.35.0"
+   ],
+   "published": "2026-07-21",
+   "source": "https://github.com/advisories/GHSA-f88m-g3jw-g9cj"
+  },
+  {
+   "package": "sharp",
+   "ecosystem": "npm",
+   "id": "GHSA-54xq-cgqr-rpm3",
+   "aliases": [],
+   "title_ru": "sharp: уязвимость libwebp CVE-2023-4863 (переполнение буфера при разборе WebP)",
+   "severity": "HIGH",
+   "cvss": 7.8,
+   "level": "P1",
+   "affected": [
+    "<0.32.6"
+   ],
+   "fixed": [
+    "0.32.6"
+   ],
+   "published": "2023-11-16",
+   "source": "https://github.com/advisories/GHSA-54xq-cgqr-rpm3"
+  },
+  {
+   "package": "starlette",
+   "ecosystem": "PyPI",
+   "id": "CVE-2026-54283",
+   "aliases": [
+    "GHSA-82w8-qh3p-5jfq"
+   ],
+   "title_ru": "Starlette: лимиты request.form() не действуют для urlencoded, отказ в обслуживании",
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "level": "P1",
+   "affected": [
+    ">=0.4.1 <1.3.1"
+   ],
+   "fixed": [
+    "1.3.1"
+   ],
+   "published": "2026-06-15",
+   "source": "https://github.com/advisories/GHSA-82w8-qh3p-5jfq"
+  },
+  {
+   "package": "starlette",
+   "ecosystem": "PyPI",
+   "id": "CVE-2026-48818",
+   "aliases": [
+    "GHSA-wqp7-x3pw-xc5r"
+   ],
+   "title_ru": "Starlette: SSRF и кража NTLM-учётных данных через UNC-пути в StaticFiles на Windows",
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "level": "P1",
+   "affected": [
+    "<1.1.0"
+   ],
+   "fixed": [
+    "1.1.0"
+   ],
+   "published": "2026-06-15",
+   "source": "https://github.com/advisories/GHSA-wqp7-x3pw-xc5r"
+  },
+  {
+   "package": "starlette",
+   "ecosystem": "PyPI",
+   "id": "CVE-2026-48710",
+   "aliases": [
+    "GHSA-86qp-5c8j-p5mr"
+   ],
+   "title_ru": "Starlette: нет проверки заголовка Host, подмена request.url.path и обход проверок по пути",
+   "severity": "MODERATE",
+   "cvss": 6.5,
+   "level": "P2",
+   "affected": [
+    "<=1.0.0"
+   ],
+   "fixed": [
+    "1.0.1"
+   ],
+   "published": "2026-06-04",
+   "source": "https://github.com/advisories/GHSA-86qp-5c8j-p5mr"
+  },
+  {
+   "package": "starlette",
+   "ecosystem": "PyPI",
+   "id": "CVE-2025-62727",
+   "aliases": [
+    "GHSA-7f5h-v6xp-fcq8"
+   ],
+   "title_ru": "Starlette: отказ в обслуживании через заголовок Range в FileResponse",
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "level": "P1",
+   "affected": [
+    ">=0.39.0 <=0.49.0"
+   ],
+   "fixed": [
+    "0.49.1"
+   ],
+   "published": "2025-10-28",
+   "source": "https://github.com/advisories/GHSA-7f5h-v6xp-fcq8"
+  },
+  {
+   "package": "starlette",
+   "ecosystem": "PyPI",
+   "id": "CVE-2024-47874",
+   "aliases": [
+    "GHSA-f96h-pmfr-66vw"
+   ],
+   "title_ru": "Starlette: отказ в обслуживании через multipart/form-data",
+   "severity": "HIGH",
+   "cvss": 8.7,
+   "level": "P1",
+   "affected": [
+    "<0.40.0"
+   ],
+   "fixed": [
+    "0.40.0"
+   ],
+   "published": "2024-10-15",
+   "source": "https://github.com/advisories/GHSA-f96h-pmfr-66vw"
+  },
+  {
+   "package": "fastapi",
+   "ecosystem": "PyPI",
+   "id": "CVE-2021-32677",
+   "aliases": [
+    "GHSA-8h2j-cgx8-6xv7"
+   ],
+   "title_ru": "FastAPI: CSRF из-за разбора JSON без проверки Content-Type",
+   "severity": "HIGH",
+   "cvss": 8.2,
+   "level": "P1",
+   "affected": [
+    "<0.65.2"
+   ],
+   "fixed": [
+    "0.65.2"
+   ],
+   "published": "2021-06-10",
+   "source": "https://github.com/advisories/GHSA-8h2j-cgx8-6xv7"
+  },
+  {
+   "package": "python-multipart",
+   "ecosystem": "PyPI",
+   "id": "CVE-2026-53539",
+   "aliases": [
+    "GHSA-5rvq-cxj2-64vf"
+   ],
+   "title_ru": "python-multipart: квадратичный разбор строки запроса с ';', отказ в обслуживании",
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "level": "P1",
+   "affected": [
+    "<0.0.30"
+   ],
+   "fixed": [
+    "0.0.30"
+   ],
+   "published": "2026-06-15",
+   "source": "https://github.com/advisories/GHSA-5rvq-cxj2-64vf"
+  },
+  {
+   "package": "python-multipart",
+   "ecosystem": "PyPI",
+   "id": "CVE-2026-42561",
+   "aliases": [
+    "GHSA-pp6c-gr5w-3c5g"
+   ],
+   "title_ru": "python-multipart: отказ в обслуживании через неограниченные заголовки частей multipart",
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "level": "P1",
+   "affected": [
+    "<0.0.27"
+   ],
+   "fixed": [
+    "0.0.27"
+   ],
+   "published": "2026-05-06",
+   "source": "https://github.com/advisories/GHSA-pp6c-gr5w-3c5g"
+  },
+  {
+   "package": "python-multipart",
+   "ecosystem": "PyPI",
+   "id": "CVE-2026-24486",
+   "aliases": [
+    "GHSA-wp53-j4wj-2cfg"
+   ],
+   "title_ru": "python-multipart: запись произвольного файла при нестандартной настройке",
+   "severity": "HIGH",
+   "cvss": 8.6,
+   "level": "P1",
+   "affected": [
+    "<0.0.22"
+   ],
+   "fixed": [
+    "0.0.22"
+   ],
+   "published": "2026-01-26",
+   "source": "https://github.com/advisories/GHSA-wp53-j4wj-2cfg"
+  },
+  {
+   "package": "python-multipart",
+   "ecosystem": "PyPI",
+   "id": "CVE-2024-53981",
+   "aliases": [
+    "GHSA-59g5-xgcq-4qw3"
+   ],
+   "title_ru": "python-multipart: отказ в обслуживании через испорченную границу multipart/form-data",
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "level": "P1",
+   "affected": [
+    "<0.0.18"
+   ],
+   "fixed": [
+    "0.0.18"
+   ],
+   "published": "2024-12-02",
+   "source": "https://github.com/advisories/GHSA-59g5-xgcq-4qw3"
+  },
+  {
+   "package": "python-multipart",
+   "ecosystem": "PyPI",
+   "id": "CVE-2024-24762",
+   "aliases": [
+    "GHSA-2jv5-9r88-3w3p"
+   ],
+   "title_ru": "python-multipart: ReDoS через заголовок Content-Type",
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "level": "P1",
+   "affected": [
+    "<=0.0.6"
+   ],
+   "fixed": [
+    "0.0.7"
+   ],
+   "published": "2024-02-12",
+   "source": "https://github.com/advisories/GHSA-2jv5-9r88-3w3p"
+  },
+  {
+   "package": "jinja2",
+   "ecosystem": "PyPI",
+   "id": "CVE-2025-27516",
+   "aliases": [
+    "GHSA-cpwx-vrp4-4pq7"
+   ],
+   "title_ru": "Jinja2: выход из песочницы через фильтр attr и метод format",
+   "severity": "MODERATE",
+   "cvss": 5.4,
+   "level": "P2",
+   "affected": [
+    "<=3.1.5"
+   ],
+   "fixed": [
+    "3.1.6"
+   ],
+   "published": "2025-03-05",
+   "source": "https://github.com/advisories/GHSA-cpwx-vrp4-4pq7"
+  },
+  {
+   "package": "jinja2",
+   "ecosystem": "PyPI",
+   "id": "CVE-2024-56326",
+   "aliases": [
+    "GHSA-q2x7-8rv6-6q7h"
+   ],
+   "title_ru": "Jinja2: выход из песочницы через косвенную ссылку на метод format",
+   "severity": "MODERATE",
+   "cvss": 7.8,
+   "level": "P2",
+   "affected": [
+    "<=3.1.4"
+   ],
+   "fixed": [
+    "3.1.5"
+   ],
+   "published": "2024-12-23",
+   "source": "https://github.com/advisories/GHSA-q2x7-8rv6-6q7h"
+  },
+  {
+   "package": "jinja2",
+   "ecosystem": "PyPI",
+   "id": "CVE-2024-56201",
+   "aliases": [
+    "GHSA-gmj6-6f8f-6699"
+   ],
+   "title_ru": "Jinja2: выход из песочницы через вредоносные имена файлов шаблонов",
+   "severity": "MODERATE",
+   "cvss": 8.8,
+   "level": "P2",
+   "affected": [
+    ">=3.0.0 <=3.1.4"
+   ],
+   "fixed": [
+    "3.1.5"
+   ],
+   "published": "2024-12-23",
+   "source": "https://github.com/advisories/GHSA-gmj6-6f8f-6699"
+  },
+  {
+   "package": "jinja2",
+   "ecosystem": "PyPI",
+   "id": "CVE-2024-34064",
+   "aliases": [
+    "GHSA-h75v-3vvj-5mfj"
+   ],
+   "title_ru": "Jinja2: внедрение HTML-атрибутов через ключи в фильтре xmlattr",
+   "severity": "MODERATE",
+   "cvss": 5.4,
+   "level": "P2",
+   "affected": [
+    "<3.1.4"
+   ],
+   "fixed": [
+    "3.1.4"
+   ],
+   "published": "2024-05-06",
+   "source": "https://github.com/advisories/GHSA-h75v-3vvj-5mfj"
+  },
+  {
+   "package": "pillow",
+   "ecosystem": "PyPI",
+   "id": "CVE-2026-59205",
+   "aliases": [
+    "GHSA-9hw9-ch79-4vh6"
+   ],
+   "title_ru": "Pillow: запись за границы кучи в ImageCmsTransform.apply()",
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "level": "P1",
+   "affected": [
+    "<12.3.0"
+   ],
+   "fixed": [
+    "12.3.0"
+   ],
+   "published": "2026-07-20",
+   "source": "https://github.com/advisories/GHSA-9hw9-ch79-4vh6"
+  },
+  {
+   "package": "pillow",
+   "ecosystem": "PyPI",
+   "id": "CVE-2026-59199",
+   "aliases": [
+    "GHSA-6r8x-57c9-28j4"
+   ],
+   "title_ru": "Pillow: запись за границы кучи в Image.paste()/Image.crop() через переполнение координат",
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "level": "P1",
+   "affected": [
+    "<12.3.0"
+   ],
+   "fixed": [
+    "12.3.0"
+   ],
+   "published": "2026-07-20",
+   "source": "https://github.com/advisories/GHSA-6r8x-57c9-28j4"
+  },
+  {
+   "package": "pillow",
+   "ecosystem": "PyPI",
+   "id": "CVE-2026-59197",
+   "aliases": [
+    "GHSA-xj96-63gp-2gmr"
+   ],
+   "title_ru": "Pillow: запись за границы кучи в ImageFilter.RankFilter",
+   "severity": "HIGH",
+   "cvss": 8.2,
+   "level": "P1",
+   "affected": [
+    "<12.3.0"
+   ],
+   "fixed": [
+    "12.3.0"
+   ],
+   "published": "2026-07-20",
+   "source": "https://github.com/advisories/GHSA-xj96-63gp-2gmr"
+  },
+  {
+   "package": "pillow",
+   "ecosystem": "PyPI",
+   "id": "CVE-2026-42311",
+   "aliases": [
+    "GHSA-pwv6-vv43-88gr"
+   ],
+   "title_ru": "Pillow: запись за границы при неверных размерах тайлов PSD",
+   "severity": "HIGH",
+   "cvss": 8.6,
+   "level": "P1",
+   "affected": [
+    ">=10.3.0 <12.2.0"
+   ],
+   "fixed": [
+    "12.2.0"
+   ],
+   "published": "2026-05-04",
+   "source": "https://github.com/advisories/GHSA-pwv6-vv43-88gr"
+  },
+  {
+   "package": "pillow",
+   "ecosystem": "PyPI",
+   "id": "CVE-2026-25990",
+   "aliases": [
+    "GHSA-cfh3-3jmp-rvhc"
+   ],
+   "title_ru": "Pillow: запись за границы при загрузке PSD",
+   "severity": "HIGH",
+   "cvss": 8.6,
+   "level": "P1",
+   "affected": [
+    ">=10.3.0 <12.1.1"
+   ],
+   "fixed": [
+    "12.1.1"
+   ],
+   "published": "2026-02-11",
+   "source": "https://github.com/advisories/GHSA-cfh3-3jmp-rvhc"
+  },
+  {
+   "package": "pillow",
+   "ecosystem": "PyPI",
+   "id": "CVE-2026-40192",
+   "aliases": [
+    "GHSA-whj4-6x5x-4v2j"
+   ],
+   "title_ru": "Pillow: декомпрессионная бомба FITS GZIP",
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "level": "P1",
+   "affected": [
+    ">=10.3.0 <12.2.0"
+   ],
+   "fixed": [
+    "12.2.0"
+   ],
+   "published": "2026-04-13",
+   "source": "https://github.com/advisories/GHSA-whj4-6x5x-4v2j"
+  },
+  {
+   "package": "pillow",
+   "ecosystem": "PyPI",
+   "id": "CVE-2023-50447",
+   "aliases": [
+    "GHSA-3f63-hfp8-52jq"
+   ],
+   "title_ru": "Pillow: выполнение произвольного кода через ImageMath.eval",
+   "severity": "CRITICAL",
+   "cvss": 8.1,
+   "level": "P0",
+   "affected": [
+    "<10.2.0"
+   ],
+   "fixed": [
+    "10.2.0"
+   ],
+   "published": "2024-01-19",
+   "source": "https://github.com/advisories/GHSA-3f63-hfp8-52jq"
+  },
+  {
+   "package": "requests",
+   "ecosystem": "PyPI",
+   "id": "CVE-2024-47081",
+   "aliases": [
+    "GHSA-9hjg-9r4m-mvj7"
+   ],
+   "title_ru": "Requests: утечка учётных данных из .netrc через специально подобранные URL",
+   "severity": "MODERATE",
+   "cvss": 5.3,
+   "level": "P2",
+   "affected": [
+    "<2.32.4"
+   ],
+   "fixed": [
+    "2.32.4"
+   ],
+   "published": "2025-06-09",
+   "source": "https://github.com/advisories/GHSA-9hjg-9r4m-mvj7"
+  },
+  {
+   "package": "requests",
+   "ecosystem": "PyPI",
+   "id": "CVE-2024-35195",
+   "aliases": [
+    "GHSA-9wx4-h78v-vm56"
+   ],
+   "title_ru": "Requests: Session не проверяет сертификаты после первого запроса с verify=False",
+   "severity": "MODERATE",
+   "cvss": 5.6,
+   "level": "P2",
+   "affected": [
+    "<2.32.0"
+   ],
+   "fixed": [
+    "2.32.0"
+   ],
+   "published": "2024-05-20",
+   "source": "https://github.com/advisories/GHSA-9wx4-h78v-vm56"
+  },
+  {
+   "package": "urllib3",
+   "ecosystem": "PyPI",
+   "id": "CVE-2026-44432",
+   "aliases": [
+    "GHSA-mf9v-mfxr-j63j"
+   ],
+   "title_ru": "urllib3: обход защиты от декомпрессионной бомбы в потоковом API",
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "level": "P1",
+   "affected": [
+    ">=2.6.0 <2.7.0"
+   ],
+   "fixed": [
+    "2.7.0"
+   ],
+   "published": "2026-05-11",
+   "source": "https://github.com/advisories/GHSA-mf9v-mfxr-j63j"
+  },
+  {
+   "package": "urllib3",
+   "ecosystem": "PyPI",
+   "id": "CVE-2026-44431",
+   "aliases": [
+    "GHSA-qccp-gfcp-xxvc"
+   ],
+   "title_ru": "urllib3: чувствительные заголовки уходят на другой origin при редиректах через прокси",
+   "severity": "HIGH",
+   "cvss": 5.3,
+   "level": "P1",
+   "affected": [
+    ">=1.23 <2.7.0"
+   ],
+   "fixed": [
+    "2.7.0"
+   ],
+   "published": "2026-05-11",
+   "source": "https://github.com/advisories/GHSA-qccp-gfcp-xxvc"
+  },
+  {
+   "package": "urllib3",
+   "ecosystem": "PyPI",
+   "id": "CVE-2026-21441",
+   "aliases": [
+    "GHSA-38jv-5279-wg99"
+   ],
+   "title_ru": "urllib3: обход защиты от декомпрессионной бомбы при следовании редиректам",
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "level": "P1",
+   "affected": [
+    ">=1.22 <2.6.3"
+   ],
+   "fixed": [
+    "2.6.3"
+   ],
+   "published": "2026-01-07",
+   "source": "https://github.com/advisories/GHSA-38jv-5279-wg99"
+  },
+  {
+   "package": "urllib3",
+   "ecosystem": "PyPI",
+   "id": "CVE-2025-66471",
+   "aliases": [
+    "GHSA-2xpw-w6gg-jr37"
+   ],
+   "title_ru": "urllib3: потоковый API неверно обрабатывает сильно сжатые данные",
+   "severity": "HIGH",
+   "cvss": 8.9,
+   "level": "P1",
+   "affected": [
+    ">=1.0 <2.6.0"
+   ],
+   "fixed": [
+    "2.6.0"
+   ],
+   "published": "2025-12-05",
+   "source": "https://github.com/advisories/GHSA-2xpw-w6gg-jr37"
+  },
+  {
+   "package": "urllib3",
+   "ecosystem": "PyPI",
+   "id": "CVE-2025-66418",
+   "aliases": [
+    "GHSA-gm62-xv2j-4w53"
+   ],
+   "title_ru": "urllib3: неограниченное число звеньев в цепочке распаковки",
+   "severity": "HIGH",
+   "cvss": 8.9,
+   "level": "P1",
+   "affected": [
+    ">=1.24 <2.6.0"
+   ],
+   "fixed": [
+    "2.6.0"
+   ],
+   "published": "2025-12-05",
+   "source": "https://github.com/advisories/GHSA-gm62-xv2j-4w53"
+  },
+  {
+   "package": "chalk",
+   "ecosystem": "npm",
+   "id": "MAL-2025-46969",
+   "aliases": [],
+   "malicious": true,
+   "title_ru": "захват аккаунта сопровождающего в npm 8 сентября 2025: код перехватывает трафик и подменяет адреса криптокошельков",
+   "severity": "CRITICAL",
+   "cvss": null,
+   "level": "P0",
+   "affected": [
+    "=5.6.1"
+   ],
+   "fixed": [
+    null
+   ],
+   "published": "2025-09-08",
+   "source": "https://osv.dev/vulnerability/MAL-2025-46969"
+  },
+  {
+   "package": "debug",
+   "ecosystem": "npm",
+   "id": "MAL-2025-46974",
+   "aliases": [
+    "GHSA-4x49-vf9v-38px",
+    "GHSA-8mgj-vmr8-frr6",
+    "CVE-2025-59144"
+   ],
+   "malicious": true,
+   "title_ru": "захват аккаунта сопровождающего в npm 8 сентября 2025: код перехватывает трафик и подменяет адреса криптокошельков",
+   "severity": "CRITICAL",
+   "cvss": null,
+   "level": "P0",
+   "affected": [
+    "=4.4.2"
+   ],
+   "fixed": [
+    null
+   ],
+   "published": "2025-09-08",
+   "source": "https://osv.dev/vulnerability/MAL-2025-46974"
+  },
+  {
+   "package": "ansi-styles",
+   "ecosystem": "npm",
+   "id": "MAL-2025-46967",
+   "aliases": [
+    "GHSA-p5rr-crjh-x7gr"
+   ],
+   "malicious": true,
+   "title_ru": "захват аккаунта сопровождающего в npm 8 сентября 2025: код перехватывает трафик и подменяет адреса криптокошельков",
+   "severity": "CRITICAL",
+   "cvss": null,
+   "level": "P0",
+   "affected": [
+    "=6.2.2"
+   ],
+   "fixed": [
+    null
+   ],
+   "published": "2025-09-08",
+   "source": "https://osv.dev/vulnerability/MAL-2025-46967"
+  },
+  {
+   "package": "strip-ansi",
+   "ecosystem": "npm",
+   "id": "MAL-2025-46980",
+   "aliases": [
+    "GHSA-vfjc-p7x3-q864"
+   ],
+   "malicious": true,
+   "title_ru": "захват аккаунта сопровождающего в npm 8 сентября 2025: код перехватывает трафик и подменяет адреса криптокошельков",
+   "severity": "CRITICAL",
+   "cvss": null,
+   "level": "P0",
+   "affected": [
+    "=7.1.1"
+   ],
+   "fixed": [
+    null
+   ],
+   "published": "2025-09-08",
+   "source": "https://osv.dev/vulnerability/MAL-2025-46980"
+  },
+  {
+   "package": "ansi-regex",
+   "ecosystem": "npm",
+   "id": "MAL-2025-46966",
+   "aliases": [
+    "GHSA-jvhh-2m83-6w29"
+   ],
+   "malicious": true,
+   "title_ru": "захват аккаунта сопровождающего в npm 8 сентября 2025: код перехватывает трафик и подменяет адреса криптокошельков",
+   "severity": "CRITICAL",
+   "cvss": null,
+   "level": "P0",
+   "affected": [
+    "=6.2.1"
+   ],
+   "fixed": [
+    null
+   ],
+   "published": "2025-09-08",
+   "source": "https://osv.dev/vulnerability/MAL-2025-46966"
+  },
+  {
+   "package": "wrap-ansi",
+   "ecosystem": "npm",
+   "id": "MAL-2025-46983",
+   "aliases": [
+    "GHSA-2rv4-jp6r-xgq7"
+   ],
+   "malicious": true,
+   "title_ru": "захват аккаунта сопровождающего в npm 8 сентября 2025: код перехватывает трафик и подменяет адреса криптокошельков",
+   "severity": "CRITICAL",
+   "cvss": null,
+   "level": "P0",
+   "affected": [
+    "=9.0.1"
+   ],
+   "fixed": [
+    null
+   ],
+   "published": "2025-09-08",
+   "source": "https://osv.dev/vulnerability/MAL-2025-46983"
+  },
+  {
+   "package": "supports-color",
+   "ecosystem": "npm",
+   "id": "MAL-2025-46981",
+   "aliases": [
+    "GHSA-pj3j-3w3f-j752"
+   ],
+   "malicious": true,
+   "title_ru": "захват аккаунта сопровождающего в npm 8 сентября 2025: код перехватывает трафик и подменяет адреса криптокошельков",
+   "severity": "CRITICAL",
+   "cvss": null,
+   "level": "P0",
+   "affected": [
+    "=10.2.1"
+   ],
+   "fixed": [
+    null
+   ],
+   "published": "2025-09-08",
+   "source": "https://osv.dev/vulnerability/MAL-2025-46981"
+  },
+  {
+   "package": "color-convert",
+   "ecosystem": "npm",
+   "id": "MAL-2025-46971",
+   "aliases": [
+    "GHSA-pxx3-g568-hxr4"
+   ],
+   "malicious": true,
+   "title_ru": "захват аккаунта сопровождающего в npm 8 сентября 2025: код перехватывает трафик и подменяет адреса криптокошельков",
+   "severity": "CRITICAL",
+   "cvss": null,
+   "level": "P0",
+   "affected": [
+    "=3.1.1"
+   ],
+   "fixed": [
+    null
+   ],
+   "published": "2025-09-08",
+   "source": "https://osv.dev/vulnerability/MAL-2025-46971"
+  },
+  {
+   "package": "color-name",
+   "ecosystem": "npm",
+   "id": "MAL-2025-46972",
+   "aliases": [
+    "GHSA-5fvm-p68v-5wmh"
+   ],
+   "malicious": true,
+   "title_ru": "захват аккаунта сопровождающего в npm 8 сентября 2025: код перехватывает трафик и подменяет адреса криптокошельков",
+   "severity": "CRITICAL",
+   "cvss": null,
+   "level": "P0",
+   "affected": [
+    "=2.0.1"
+   ],
+   "fixed": [
+    null
+   ],
+   "published": "2025-09-08",
+   "source": "https://osv.dev/vulnerability/MAL-2025-46972"
+  },
+  {
+   "package": "is-arrayish",
+   "ecosystem": "npm",
+   "id": "MAL-2025-46977",
+   "aliases": [
+    "GHSA-frh7-2f84-v9mw"
+   ],
+   "malicious": true,
+   "title_ru": "захват аккаунта сопровождающего в npm 8 сентября 2025: код перехватывает трафик и подменяет адреса криптокошельков",
+   "severity": "CRITICAL",
+   "cvss": null,
+   "level": "P0",
+   "affected": [
+    "=0.3.3"
+   ],
+   "fixed": [
+    null
+   ],
+   "published": "2025-09-08",
+   "source": "https://osv.dev/vulnerability/MAL-2025-46977"
+  },
+  {
+   "package": "slice-ansi",
+   "ecosystem": "npm",
+   "id": "MAL-2025-46979",
+   "aliases": [
+    "GHSA-9xjj-cmqc-578p"
+   ],
+   "malicious": true,
+   "title_ru": "захват аккаунта сопровождающего в npm 8 сентября 2025: код перехватывает трафик и подменяет адреса криптокошельков",
+   "severity": "CRITICAL",
+   "cvss": null,
+   "level": "P0",
+   "affected": [
+    "=7.1.1"
+   ],
+   "fixed": [
+    null
+   ],
+   "published": "2025-09-08",
+   "source": "https://osv.dev/vulnerability/MAL-2025-46979"
+  },
+  {
+   "package": "error-ex",
+   "ecosystem": "npm",
+   "id": "MAL-2025-46975",
+   "aliases": [
+    "GHSA-6jp5-hh4c-8c5h"
+   ],
+   "malicious": true,
+   "title_ru": "захват аккаунта сопровождающего в npm 8 сентября 2025: код перехватывает трафик и подменяет адреса криптокошельков",
+   "severity": "CRITICAL",
+   "cvss": null,
+   "level": "P0",
+   "affected": [
+    "=1.3.3"
+   ],
+   "fixed": [
+    null
+   ],
+   "published": "2025-09-08",
+   "source": "https://osv.dev/vulnerability/MAL-2025-46975"
+  },
+  {
+   "package": "color-string",
+   "ecosystem": "npm",
+   "id": "MAL-2025-46973",
+   "aliases": [
+    "GHSA-286p-vc9p-p5qv"
+   ],
+   "malicious": true,
+   "title_ru": "захват аккаунта сопровождающего в npm 8 сентября 2025: код перехватывает трафик и подменяет адреса криптокошельков",
+   "severity": "CRITICAL",
+   "cvss": null,
+   "level": "P0",
+   "affected": [
+    "=2.1.1"
+   ],
+   "fixed": [
+    null
+   ],
+   "published": "2025-09-08",
+   "source": "https://osv.dev/vulnerability/MAL-2025-46973"
+  },
+  {
+   "package": "simple-swizzle",
+   "ecosystem": "npm",
+   "id": "MAL-2025-46978",
+   "aliases": [
+    "GHSA-9g9j-rggx-7fmg"
+   ],
+   "malicious": true,
+   "title_ru": "захват аккаунта сопровождающего в npm 8 сентября 2025: код перехватывает трафик и подменяет адреса криптокошельков",
+   "severity": "CRITICAL",
+   "cvss": null,
+   "level": "P0",
+   "affected": [
+    "=0.2.3"
+   ],
+   "fixed": [
+    null
+   ],
+   "published": "2025-09-08",
+   "source": "https://osv.dev/vulnerability/MAL-2025-46978"
+  },
+  {
+   "package": "has-ansi",
+   "ecosystem": "npm",
+   "id": "MAL-2025-46976",
+   "aliases": [
+    "GHSA-jff9-gjh4-j359"
+   ],
+   "malicious": true,
+   "title_ru": "захват аккаунта сопровождающего в npm 8 сентября 2025: код перехватывает трафик и подменяет адреса криптокошельков",
+   "severity": "CRITICAL",
+   "cvss": null,
+   "level": "P0",
+   "affected": [
+    "=6.0.1"
+   ],
+   "fixed": [
+    null
+   ],
+   "published": "2025-09-08",
+   "source": "https://osv.dev/vulnerability/MAL-2025-46976"
+  },
+  {
+   "package": "supports-hyperlinks",
+   "ecosystem": "npm",
+   "id": "MAL-2025-46982",
+   "aliases": [
+    "GHSA-hggr-35mp-qcxg"
+   ],
+   "malicious": true,
+   "title_ru": "захват аккаунта сопровождающего в npm 8 сентября 2025: код перехватывает трафик и подменяет адреса криптокошельков",
+   "severity": "CRITICAL",
+   "cvss": null,
+   "level": "P0",
+   "affected": [
+    "=4.1.1"
+   ],
+   "fixed": [
+    null
+   ],
+   "published": "2025-09-08",
+   "source": "https://osv.dev/vulnerability/MAL-2025-46982"
+  },
+  {
+   "package": "chalk-template",
+   "ecosystem": "npm",
+   "id": "MAL-2025-46970",
+   "aliases": [
+    "GHSA-3jjr-pvq7-4jq5"
+   ],
+   "malicious": true,
+   "title_ru": "захват аккаунта сопровождающего в npm 8 сентября 2025: код перехватывает трафик и подменяет адреса криптокошельков",
+   "severity": "CRITICAL",
+   "cvss": null,
+   "level": "P0",
+   "affected": [
+    "=1.1.1"
+   ],
+   "fixed": [
+    null
+   ],
+   "published": "2025-09-08",
+   "source": "https://osv.dev/vulnerability/MAL-2025-46970"
+  },
+  {
+   "package": "backslash",
+   "ecosystem": "npm",
+   "id": "MAL-2025-46968",
+   "aliases": [
+    "GHSA-53mq-f4w3-f7qv"
+   ],
+   "malicious": true,
+   "title_ru": "захват аккаунта сопровождающего в npm 8 сентября 2025: код перехватывает трафик и подменяет адреса криптокошельков",
+   "severity": "CRITICAL",
+   "cvss": null,
+   "level": "P0",
+   "affected": [
+    "=0.2.1"
+   ],
+   "fixed": [
+    null
+   ],
+   "published": "2025-09-08",
+   "source": "https://osv.dev/vulnerability/MAL-2025-46968"
+  },
+  {
+   "package": "color",
+   "ecosystem": "npm",
+   "id": "MAL-2025-46985",
+   "aliases": [
+    "GHSA-qrmh-qg46-72pp"
+   ],
+   "malicious": true,
+   "title_ru": "захват аккаунта сопровождающего в npm 8 сентября 2025: код перехватывает трафик и подменяет адреса криптокошельков",
+   "severity": "CRITICAL",
+   "cvss": null,
+   "level": "P0",
+   "affected": [
+    "=5.0.1"
+   ],
+   "fixed": [
+    null
+   ],
+   "published": "2025-09-08",
+   "source": "https://osv.dev/vulnerability/MAL-2025-46985"
+  },
+  {
+   "package": "@ctrl/tinycolor",
+   "ecosystem": "npm",
+   "id": "MAL-2025-47141",
+   "aliases": [
+    "GHSA-qjqf-7j6f-82c4"
+   ],
+   "malicious": true,
+   "title_ru": "червь Shai-Hulud (сентябрь 2025): компьютер, где ставился пакет, считать скомпрометированным",
+   "severity": "CRITICAL",
+   "cvss": null,
+   "level": "P0",
+   "affected": [
+    "=4.1.1",
+    "=4.1.2"
+   ],
+   "fixed": [
+    null,
+    null
+   ],
+   "published": "2025-09-15",
+   "source": "https://osv.dev/vulnerability/MAL-2025-47141"
+  },
+  {
+   "package": "nx",
+   "ecosystem": "npm",
+   "id": "MAL-2025-41443",
+   "aliases": [
+    "GHSA-cxm3-wv7p-598c",
+    "CVE-2025-10894"
+   ],
+   "malicious": true,
+   "title_ru": "атака s1ngularity (август 2025): postinstall собирает токены и ключи с диска и выкладывает их в репозиторий GitHub",
+   "severity": "CRITICAL",
+   "cvss": null,
+   "level": "P0",
+   "affected": [
+    "=20.9.0",
+    "=20.10.0",
+    "=20.11.0",
+    "=20.12.0",
+    "=21.5.0",
+    "=21.6.0",
+    "=21.7.0",
+    "=21.8.0"
+   ],
+   "fixed": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "published": "2025-08-27",
+   "source": "https://osv.dev/vulnerability/MAL-2025-41443"
+  }
+ ]
+}

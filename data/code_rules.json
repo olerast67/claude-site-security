@@ -1,0 +1,4814 @@
+{
+ "_about": "Правила кода для scan_code.py (проверка F). Поля: id (kebab-case), level (P0/P1/P2/INFO), title, globs (пути относительно корня проекта, ** = любые папки, регистр не важен), regex (Python re, всегда с re.MULTILINE; флаги внутри: (?i), (?s)), fix (как исправить, одной фразой), refs (id пунктов справочника references/threats/*.md: SEC-01, AI-25 и т.п.; после правки правил пересобрать каталог: python scripts/gen_rules_md.py). Необязательные: doc (по умолчанию rules.md#<id>), context (\"client\": находка только в коде, который уходит в браузер: \"use client\", <script> в .astro и .html, public/, JS с document/window), show_codepoint (в улике код символа U+XXXX, одна находка на строку), именованная группа (?P<at>...) в regex (строка находки с начала группы), exclude_regex (совпало в той же строке: находки нет), exclude_globs, near_absent (найдено в окне +-window строк или во всём файле при window=\"file\": находки нет, например санитайзер рядом), near_present (находка только если найдено в окне), window (число строк, по умолчанию 3, или \"file\"), requires_in_file (правило работает только если в файле есть это), require_code (регэксп, который должен найтись в строке после вырезания содержимого строковых литералов, кроме ${...} и {...} в f-строках), yaml_parent (ключ YAML, внутри которого должна стоять строка, например ports), skip_stage_alias (Dockerfile: не считать FROM <имя этапа>), in_comments (true: искать и в комментариях; по умолчанию строки-комментарии пропускаются), mode: match (по умолчанию), file_absent (находка, если regex НЕ найден во всём файле), server_actions (встроенная эвристика для файлов \"use server\": regex находит директиву, auth_regex ищется в теле каждой экспортируемой async-функции, а в остальных файлах в теле функций, где \"use server\" стоит первой строкой), route_handlers (встроенная эвристика для app/**/route.ts: auth_regex ищется в теле POST, PUT, PATCH, DELETE, которые меняют существующие записи (UPDATE, DELETE, .update(), revalidatePath) или лежат в маршруте с сегментом-id вроде [id] либо под /admin/, и в теле GET и HEAD в маршруте с сегментом-id или под /admin/; публичная форма, которая только добавляет запись, маршруты входа и служебные пропускаются; вызов помощника этого же файла с проверкой в теле считается проверкой). Подавление в коде: комментарий security-ok: <id>: <причина> на той же или предыдущей строке.",
+ "version": 2,
+ "rules": [
+  {
+   "id": "xss-dangerously-set-inner-html",
+   "level": "P1",
+   "title": "dangerouslySetInnerHTML с переменной без санитайзера",
+   "refs": [
+    "INJ-02",
+    "AI-09",
+    "AI-24",
+    "BR-04"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.vue",
+    "**/*.svelte",
+    "**/*.astro",
+    "**/*.html",
+    "**/*.htm"
+   ],
+   "regex": "dangerouslySetInnerHTML\\s*=\\s*\\{(?:\\s*\\{\\s*__html\\s*:(?!\\s*(?:\"[^\"\\\\\\n]*\"|'[^'\\\\\\n]*'|`[^`$]*`)\\s*\\}\\s*\\})(?!\\s*JSON\\.stringify\\()|(?!\\s*\\{))",
+   "near_absent": "(?i)DOMPurify|sanitize|xss\\(|escapeHtml|escape_html",
+   "window": 2,
+   "fix": "Пропусти HTML через DOMPurify.sanitize() или рендери текст обычным {value}."
+  },
+  {
+   "id": "json-ld-unescaped",
+   "level": "P2",
+   "title": "JSON в <script> без экранирования <",
+   "refs": [
+    "INJ-07",
+    "INJ-03"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.vue",
+    "**/*.svelte",
+    "**/*.astro",
+    "**/*.html",
+    "**/*.htm"
+   ],
+   "regex": "(?:__html\\s*:|set:html\\s*=\\s*\\{)\\s*JSON\\.stringify\\(",
+   "exclude_regex": "\\.replace\\(|serialize|jsesc|safeJson|htmlSafe",
+   "fix": "Экранируй < при вставке JSON в script: JSON.stringify(data).replace(/</g, '\\u003c')."
+  },
+  {
+   "id": "xss-inner-html",
+   "level": "P1",
+   "title": "innerHTML = не литерал",
+   "refs": [
+    "INJ-02",
+    "AI-09",
+    "AI-24",
+    "BR-04"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.vue",
+    "**/*.svelte",
+    "**/*.astro",
+    "**/*.html",
+    "**/*.htm"
+   ],
+   "regex": "\\.innerHTML\\s*\\+?=(?!=)(?!\\s*(?:\"[^\"\\\\\\n]*\"|'[^'\\\\\\n]*'|`[^`$]*`)\\s*(?:;|$|\\)|,))",
+   "near_absent": "(?i)DOMPurify|sanitize|xss\\(|escapeHtml|escape_html",
+   "window": 1,
+   "fix": "Используй textContent для текста или DOMPurify.sanitize() для HTML."
+  },
+  {
+   "id": "xss-outer-html",
+   "level": "P1",
+   "title": "outerHTML = не литерал",
+   "refs": [
+    "INJ-02",
+    "AI-09",
+    "BR-04"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.vue",
+    "**/*.svelte",
+    "**/*.astro",
+    "**/*.html",
+    "**/*.htm"
+   ],
+   "regex": "\\.outerHTML\\s*\\+?=(?!=)(?!\\s*(?:\"[^\"\\\\\\n]*\"|'[^'\\\\\\n]*'|`[^`$]*`)\\s*(?:;|$|\\)|,))",
+   "near_absent": "(?i)DOMPurify|sanitize|xss\\(|escapeHtml|escape_html",
+   "window": 1,
+   "fix": "Собирай элемент через createElement и textContent или санитайзь HTML через DOMPurify."
+  },
+  {
+   "id": "xss-insert-adjacent-html",
+   "level": "P1",
+   "title": "insertAdjacentHTML с переменной",
+   "refs": [
+    "INJ-02",
+    "AI-09",
+    "BR-04"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.vue",
+    "**/*.svelte",
+    "**/*.astro",
+    "**/*.html",
+    "**/*.htm"
+   ],
+   "regex": "\\.insertAdjacentHTML\\(\\s*(?:\\\"[^\\\"]*\\\"|'[^']*'|[\\w$.]+)\\s*,(?!\\s*(?:\"[^\"\\\\\\n]*\"|'[^'\\\\\\n]*'|`[^`$]*`)\\s*\\))",
+   "near_absent": "(?i)DOMPurify|sanitize|xss\\(|escapeHtml|escape_html",
+   "window": 1,
+   "fix": "Вставляй текст через insertAdjacentText или санитайзь HTML через DOMPurify."
+  },
+  {
+   "id": "xss-document-write",
+   "level": "P1",
+   "title": "document.write с переменной",
+   "refs": [
+    "INJ-02",
+    "AI-09"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.vue",
+    "**/*.svelte",
+    "**/*.astro",
+    "**/*.html",
+    "**/*.htm"
+   ],
+   "regex": "\\bdocument\\.write(?:ln)?\\((?!\\s*(?:\"[^\"\\\\\\n]*\"|'[^'\\\\\\n]*'|`[^`$]*`)\\s*\\))",
+   "fix": "Убери document.write: создавай элементы через DOM API и textContent."
+  },
+  {
+   "id": "xss-astro-set-html",
+   "level": "P1",
+   "title": "set:html в Astro с переменной без санитайзера",
+   "refs": [
+    "INJ-03",
+    "AI-09",
+    "AI-24"
+   ],
+   "globs": [
+    "**/*.astro"
+   ],
+   "regex": "\\bset:html\\s*=\\s*\\{(?!\\s*(?:\"[^\"\\\\\\n]*\"|'[^'\\\\\\n]*'|`[^`$]*`)\\s*\\})(?!\\s*JSON\\.stringify\\()",
+   "near_absent": "(?i)DOMPurify|sanitize|xss\\(|escapeHtml|escape_html",
+   "window": 2,
+   "fix": "Санитайзь HTML (sanitize-html, DOMPurify) перед set:html или выводи текст через {value}."
+  },
+  {
+   "id": "xss-jinja-safe",
+   "level": "P1",
+   "title": "фильтр |safe в шаблоне",
+   "refs": [
+    "INJ-04",
+    "AI-09"
+   ],
+   "globs": [
+    "**/*.html",
+    "**/*.htm",
+    "**/*.jinja",
+    "**/*.jinja2",
+    "**/*.j2",
+    "**/*.njk"
+   ],
+   "regex": "\\{\\{[^}\\n]*\\|\\s*safe\\b",
+   "exclude_regex": "(?i)\\|\\s*(?:bleach|sanitize|clean|striptags)",
+   "fix": "Убери |safe для пользовательских данных или очисти HTML через bleach перед выводом."
+  },
+  {
+   "id": "xss-template-autoescape-off",
+   "level": "P1",
+   "title": "автоэкранирование шаблонов выключено",
+   "refs": [
+    "INJ-04"
+   ],
+   "globs": [
+    "**/*.html",
+    "**/*.htm",
+    "**/*.jinja",
+    "**/*.jinja2",
+    "**/*.j2",
+    "**/*.njk",
+    "**/*.py"
+   ],
+   "regex": "\\{%-?\\s*autoescape\\s+(?:false|off)\\b|\\bautoescape\\s*=\\s*False\\b",
+   "fix": "Включи автоэкранирование (autoescape=True или select_autoescape())."
+  },
+  {
+   "id": "xss-markup-unsafe",
+   "level": "P1",
+   "title": "Markup()/mark_safe() с переменной",
+   "refs": [
+    "INJ-04",
+    "AI-09"
+   ],
+   "globs": [
+    "**/*.py"
+   ],
+   "regex": "(?<![\\w.])(?:Markup|mark_safe)\\((?!\\s*(?:\\\"[^\\\"{}%\\\\\\n]*\\\"|'[^'{}%\\\\\\n]*')\\s*\\))",
+   "fix": "Не оборачивай ввод пользователя в Markup/mark_safe: используй format_html или экранирование."
+  },
+  {
+   "id": "xss-marked-no-sanitize",
+   "level": "P1",
+   "title": "marked() без санитайзера в файле",
+   "refs": [
+    "INJ-01",
+    "AI-09",
+    "AI-24",
+    "BR-04"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.vue",
+    "**/*.svelte",
+    "**/*.astro",
+    "**/*.html",
+    "**/*.htm"
+   ],
+   "regex": "\\bmarked(?:\\.parse(?:Inline)?)?\\(",
+   "near_absent": "(?i)DOMPurify|sanitize-html|sanitizeHtml|\\bsanitize\\(|rehype-sanitize|isomorphic-dompurify|\\bxss\\(",
+   "window": "file",
+   "fix": "Пропусти результат marked через DOMPurify.sanitize() перед вставкой в страницу."
+  },
+  {
+   "id": "xss-markdown-it-html",
+   "level": "P1",
+   "title": "markdown-it с html: true без санитайзера",
+   "refs": [
+    "INJ-01"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.vue",
+    "**/*.svelte",
+    "**/*.astro",
+    "**/*.html",
+    "**/*.htm"
+   ],
+   "regex": "(?i)\\bmarkdown-?it\\(\\s*(?:[\\\"'][^\\\"']*[\\\"']\\s*,\\s*)?\\{[^}]*\\bhtml\\s*:\\s*true",
+   "near_absent": "(?i)DOMPurify|sanitize-html|sanitizeHtml|\\bsanitize\\(|rehype-sanitize|isomorphic-dompurify|\\bxss\\(",
+   "window": "file",
+   "fix": "Выключи html: true или санитайзь результат через DOMPurify."
+  },
+  {
+   "id": "xss-vue-v-html",
+   "level": "P1",
+   "title": "v-html без санитайзера",
+   "refs": [
+    "AI-09"
+   ],
+   "globs": [
+    "**/*.vue",
+    "**/*.html",
+    "**/*.htm"
+   ],
+   "regex": "\\bv-html\\s*=\\s*[\\\"']",
+   "near_absent": "(?i)DOMPurify|sanitize-html|sanitizeHtml|\\bsanitize\\(|rehype-sanitize|isomorphic-dompurify|\\bxss\\(",
+   "window": "file",
+   "fix": "Выводи текст через {{ }} или санитайзь HTML через DOMPurify перед v-html."
+  },
+  {
+   "id": "xss-svelte-html",
+   "level": "P1",
+   "title": "{@html} без санитайзера",
+   "refs": [
+    "AI-09",
+    "AI-24"
+   ],
+   "globs": [
+    "**/*.svelte"
+   ],
+   "regex": "\\{@html\\s+(?!(?:\\\"[^\\\"]*\\\"|'[^']*')\\s*\\})",
+   "near_absent": "(?i)DOMPurify|sanitize-html|sanitizeHtml|\\bsanitize\\(|rehype-sanitize|isomorphic-dompurify|\\bxss\\(",
+   "window": "file",
+   "fix": "Выводи текст через {value} или санитайзь HTML через DOMPurify перед {@html}."
+  },
+  {
+   "id": "sql-template-injection",
+   "level": "P1",
+   "title": "SQL в шаблонной строке с ${...}",
+   "refs": [
+    "INJ-08",
+    "INJ-10",
+    "AI-08",
+    "DOS-04"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.vue",
+    "**/*.svelte",
+    "**/*.astro"
+   ],
+   "regex": "(?i)\\.(?:prepare|exec|query|all|get|run|execute|raw|unsafe|\\$?queryRawUnsafe|\\$?executeRawUnsafe)\\(\\s*`(?=[^`]*\\$\\{)(?=[^`]*(?:\\bselect\\b[^`]*\\bfrom\\b|\\binsert\\s+into\\b|\\bupdate\\s+[\\w\\\".]+\\s+set\\b|\\bdelete\\s+from\\b|\\bwhere\\b|\\bdrop\\s+table\\b|\\bcreate\\s+table\\b|\\balter\\s+table\\b|\\border\\s+by\\b))",
+   "fix": "Передавай значения параметрами (? или $1) либо тегом sql`...`, а не через ${} в строке."
+  },
+  {
+   "id": "sql-knex-raw-template",
+   "level": "P1",
+   "title": "whereRaw/orderByRaw со склейкой строки",
+   "refs": [
+    "INJ-08",
+    "INJ-10"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts"
+   ],
+   "regex": "\\.(?:whereRaw|orderByRaw|havingRaw|joinRaw|selectRaw|groupByRaw|fromRaw)\\(\\s*(?:`[^`]*\\$\\{|(?:\\\"[^\\\"\\n]*\\\"|'[^'\\n]*')\\s*\\+)",
+   "fix": "Передавай значения вторым аргументом: whereRaw('name = ?', [name])."
+  },
+  {
+   "id": "sql-string-concat",
+   "level": "P1",
+   "title": "SQL склеивается через +",
+   "refs": [
+    "INJ-08",
+    "AI-08"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.vue",
+    "**/*.svelte",
+    "**/*.astro",
+    "**/*.py",
+    "**/*.php"
+   ],
+   "regex": "(?i)[\\\"'`]\\s*(?:select\\s[^\\\"'`\\n]*\\sfrom\\s|insert\\s+into\\s|update\\s+\\S+\\s+set\\s|delete\\s+from\\s)[^\\\"'`\\n]*[\\\"'`]\\s*\\+\\s*(?![\\\"'`])[\\w$]",
+   "fix": "Используй параметры запроса (? или $1) вместо склейки строки со значением."
+  },
+  {
+   "id": "sql-python-fstring",
+   "level": "P1",
+   "title": "execute(f\"...\") в Python",
+   "refs": [
+    "INJ-09",
+    "INJ-10",
+    "AI-08"
+   ],
+   "globs": [
+    "**/*.py"
+   ],
+   "regex": "\\.(?:execute|executemany|executescript|mogrify|raw|exec_driver_sql|fetchrow|fetchval)\\(\\s*f[\\\"']|\\.fetch\\(\\s*f[\\\"']\\s*(?i:select|insert|update|delete|with)\\b|\\bread_sql(?:_query)?\\(\\s*f[\\\"']",
+   "fix": "Передавай значения вторым аргументом: execute(\"... WHERE id = %s\", (value,))."
+  },
+  {
+   "id": "sql-python-percent",
+   "level": "P1",
+   "title": "execute(\"...\" % ...) в Python",
+   "refs": [
+    "INJ-09",
+    "AI-08"
+   ],
+   "globs": [
+    "**/*.py"
+   ],
+   "regex": "\\.(?:execute|executemany|raw|fetchrow|fetchval)\\(\\s*[\\\"'][^\\\"'\\n]*%[sdr][^\\\"'\\n]*[\\\"']\\s*%",
+   "fix": "Замени % на запятую: execute(\"... %s\", (value,)), драйвер сам экранирует."
+  },
+  {
+   "id": "sql-python-format-concat",
+   "level": "P1",
+   "title": "execute(\"...\".format() или + ...) в Python",
+   "refs": [
+    "INJ-09",
+    "AI-08"
+   ],
+   "globs": [
+    "**/*.py"
+   ],
+   "regex": "\\.(?:execute|executemany|raw|fetchrow|fetchval)\\(\\s*[\\\"'][^\\\"'\\n]*[\\\"']\\s*(?:\\.format\\(|\\+)",
+   "fix": "Передавай значения параметрами запроса, а не через .format() или +."
+  },
+  {
+   "id": "sql-sqlalchemy-text-fstring",
+   "level": "P1",
+   "title": "text(f\"...\") в SQLAlchemy",
+   "refs": [
+    "INJ-09"
+   ],
+   "globs": [
+    "**/*.py"
+   ],
+   "regex": "(?<![\\w.])text\\(\\s*(?:f[\\\"']|[\\\"'][^\\\"'\\n]*[\\\"']\\s*(?:%|\\+|\\.format\\())",
+   "fix": "Используй именованные параметры: text(\"... WHERE email = :email\") и передавай словарь."
+  },
+  {
+   "id": "cmd-node-exec-template",
+   "level": "P1",
+   "title": "child_process.exec со склейкой строки",
+   "refs": [
+    "INJ-11",
+    "INJ-12",
+    "AI-08"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts"
+   ],
+   "regex": "(?:(?<![\\w$.])|\\b(?:child_process|childProcess|cp)\\.)exec(?:Sync)?\\(\\s*(?:`[^`]*\\$\\{|(?:\\\"[^\\\"\\n]*\\\"|'[^'\\n]*')\\s*\\+)",
+   "requires_in_file": "child_process|execa|shelljs",
+   "fix": "Используй execFile/spawn с массивом аргументов без shell."
+  },
+  {
+   "id": "cmd-node-spawn-shell",
+   "level": "P1",
+   "title": "spawn/execFile с shell: true",
+   "refs": [
+    "INJ-11"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts"
+   ],
+   "regex": "\\b(?:spawn|spawnSync|execFile|execFileSync)\\([^;]{0,400}?\\bshell\\s*:\\s*true",
+   "fix": "Убери shell: true и передавай аргументы массивом."
+  },
+  {
+   "id": "cmd-python-shell-true",
+   "level": "P1",
+   "title": "subprocess с shell=True",
+   "refs": [
+    "INJ-11",
+    "INJ-12",
+    "AI-08"
+   ],
+   "globs": [
+    "**/*.py"
+   ],
+   "regex": "\\bshell\\s*=\\s*True\\b",
+   "near_present": "subprocess|Popen|check_output|check_call|\\brun\\(",
+   "window": 6,
+   "fix": "Передавай команду списком без shell=True: subprocess.run([\"prog\", arg])."
+  },
+  {
+   "id": "cmd-python-os-system",
+   "level": "P1",
+   "title": "os.system/os.popen с переменной",
+   "refs": [
+    "INJ-11",
+    "AI-08"
+   ],
+   "globs": [
+    "**/*.py"
+   ],
+   "regex": "\\bos\\.(?:system|popen)\\((?!\\s*(?:\\\"[^\\\"{}%\\\\\\n]*\\\"|'[^'{}%\\\\\\n]*')\\s*\\))",
+   "fix": "Замени на subprocess.run([...]) со списком аргументов без оболочки."
+  },
+  {
+   "id": "eval-js",
+   "level": "P1",
+   "title": "eval() в JS",
+   "refs": [
+    "INJ-23",
+    "AI-24"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.vue",
+    "**/*.svelte",
+    "**/*.astro",
+    "**/*.html",
+    "**/*.htm"
+   ],
+   "regex": "(?<![\\w$.])eval\\(",
+   "fix": "Убери eval: разбирай данные через JSON.parse, логику пиши обычным кодом."
+  },
+  {
+   "id": "eval-new-function",
+   "level": "P1",
+   "title": "new Function() в JS",
+   "refs": [
+    "INJ-23"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.vue",
+    "**/*.svelte",
+    "**/*.astro",
+    "**/*.html",
+    "**/*.htm"
+   ],
+   "regex": "\\bnew\\s+Function\\(",
+   "fix": "Убери new Function: это тот же eval, пиши функцию обычным кодом."
+  },
+  {
+   "id": "eval-settimeout-string",
+   "level": "P1",
+   "title": "setTimeout/setInterval со строкой",
+   "refs": [
+    "INJ-23"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.vue",
+    "**/*.svelte",
+    "**/*.astro",
+    "**/*.html",
+    "**/*.htm"
+   ],
+   "regex": "\\bset(?:Timeout|Interval)\\(\\s*[\\\"'`]",
+   "fix": "Передавай функцию, а не строку: setTimeout(() => work(), 100)."
+  },
+  {
+   "id": "python-eval-input",
+   "level": "P0",
+   "title": "eval/exec над вводом пользователя в Python",
+   "refs": [
+    "INJ-23"
+   ],
+   "globs": [
+    "**/*.py"
+   ],
+   "regex": "(?<![\\w.])(?:eval|exec)\\(\\s*(?:request\\.|flask\\.request|input\\(|sys\\.argv|self\\.request\\.)",
+   "fix": "Никогда не выполняй ввод как код: используй ast.literal_eval или json.loads."
+  },
+  {
+   "id": "python-eval",
+   "level": "P2",
+   "title": "eval/exec в Python",
+   "refs": [
+    "INJ-23"
+   ],
+   "globs": [
+    "**/*.py"
+   ],
+   "regex": "(?<![\\w.])(?:eval|exec)\\(",
+   "exclude_regex": "(?<![\\w.])(?:eval|exec)\\(\\s*(?:request\\.|flask\\.request|input\\(|sys\\.argv|self\\.request\\.)",
+   "fix": "Убери eval/exec или замени на ast.literal_eval/json.loads, если разбираешь данные."
+  },
+  {
+   "id": "deserialize-pickle",
+   "level": "P1",
+   "title": "pickle/dill/cloudpickle.load(s), jsonpickle.decode",
+   "refs": [
+    "INJ-22",
+    "AI-29"
+   ],
+   "globs": [
+    "**/*.py"
+   ],
+   "regex": "\\b(?:pickle|cPickle|_pickle|dill|cloudpickle)\\.loads?\\(|\\bjsonpickle\\.decode\\(",
+   "fix": "Не распаковывай pickle из чужих данных: это выполнение кода, используй json."
+  },
+  {
+   "id": "deserialize-yaml-load",
+   "level": "P1",
+   "title": "yaml.load без SafeLoader",
+   "refs": [
+    "INJ-22",
+    "AI-29"
+   ],
+   "globs": [
+    "**/*.py"
+   ],
+   "regex": "\\byaml\\.(?:unsafe_load(?:_all)?\\(|load(?:_all)?\\((?![^)\\n]*Loader\\s*=\\s*(?:yaml\\.)?C?SafeLoader))",
+   "fix": "Используй yaml.safe_load() или Loader=yaml.SafeLoader."
+  },
+  {
+   "id": "deserialize-marshal",
+   "level": "P2",
+   "title": "marshal.loads",
+   "refs": [
+    "INJ-22"
+   ],
+   "globs": [
+    "**/*.py"
+   ],
+   "regex": "\\bmarshal\\.loads?\\(",
+   "fix": "Не читай marshal из недоверенных источников, используй json."
+  },
+  {
+   "id": "tls-verify-false",
+   "level": "P1",
+   "title": "verify=False: проверка сертификата выключена",
+   "refs": [
+    "AI-10"
+   ],
+   "globs": [
+    "**/*.py"
+   ],
+   "regex": "\\bverify\\s*=\\s*False\\b",
+   "fix": "Убери verify=False; для своего сертификата укажи путь к CA: verify=\"ca.pem\"."
+  },
+  {
+   "id": "tls-reject-unauthorized",
+   "level": "P1",
+   "title": "rejectUnauthorized: false",
+   "refs": [
+    "AI-10"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts"
+   ],
+   "regex": "\\brejectUnauthorized[\\\"']?\\s*:\\s*false\\b",
+   "fix": "Убери rejectUnauthorized: false; для своего сертификата передай ca."
+  },
+  {
+   "id": "tls-node-env-reject",
+   "level": "P1",
+   "title": "NODE_TLS_REJECT_UNAUTHORIZED=0",
+   "refs": [
+    "AI-10"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/.env",
+    "**/.env.*",
+    "**/*.env",
+    "**/*.sh",
+    "**/*.bash",
+    "**/*.zsh",
+    "**/*.ps1",
+    "**/Makefile",
+    "**/Procfile",
+    "**/Dockerfile",
+    "**/Dockerfile.*",
+    "**/*.dockerfile",
+    "**/Containerfile",
+    "**/*.yml",
+    "**/*.yaml",
+    "**/*.service",
+    "**/package.json"
+   ],
+   "regex": "NODE_TLS_REJECT_UNAUTHORIZED[\\\"'\\]]*\\s*[=:]?\\s*[\\\"']?0\\b",
+   "fix": "Убери NODE_TLS_REJECT_UNAUTHORIZED=0: он выключает проверку TLS для всего процесса."
+  },
+  {
+   "id": "tls-python-unverified",
+   "level": "P1",
+   "title": "ssl без проверки сертификата",
+   "refs": [
+    "AI-10"
+   ],
+   "globs": [
+    "**/*.py"
+   ],
+   "regex": "\\bssl\\._create_unverified_context\\b|\\bcheck_hostname\\s*=\\s*False\\b|\\bverify_mode\\s*=\\s*ssl\\.CERT_NONE\\b|\\bcert_reqs\\s*=\\s*[\\\"']?(?:ssl\\.)?CERT_NONE",
+   "fix": "Используй ssl.create_default_context() без отключения проверок."
+  },
+  {
+   "id": "tls-warnings-disabled",
+   "level": "P2",
+   "title": "предупреждения о небезопасном TLS заглушены",
+   "refs": [
+    "AI-10"
+   ],
+   "globs": [
+    "**/*.py"
+   ],
+   "regex": "\\bInsecureRequestWarning\\b|\\burllib3\\.disable_warnings\\(",
+   "fix": "Не глуши InsecureRequestWarning: исправь проверку сертификата."
+  },
+  {
+   "id": "cors-wildcard-credentials",
+   "level": "P1",
+   "title": "Access-Control-Allow-Origin * вместе с credentials",
+   "refs": [
+    "AI-11",
+    "BR-18"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.vue",
+    "**/*.svelte",
+    "**/*.astro",
+    "**/*.py",
+    "**/*.php",
+    "**/*.rb",
+    "**/*.go",
+    "**/*.conf",
+    "**/nginx*",
+    "**/nginx/**",
+    "**/sites-available/*",
+    "**/sites-enabled/*",
+    "**/conf.d/*",
+    "**/vercel.json",
+    "**/netlify.toml",
+    "**/_headers",
+    "**/Caddyfile",
+    "**/Caddyfile.*",
+    "**/*.caddyfile",
+    "**/*.caddy"
+   ],
+   "regex": "Access-Control-Allow-Origin[\\\"']?\\s*[,:=]?\\s*[\\\"']?\\*",
+   "near_present": "(?i)Access-Control-Allow-Credentials[\\\"']?\\s*[,:=]?\\s*[\\\"']?true",
+   "window": 10,
+   "fix": "Укажи конкретные домены в Allow-Origin, если нужны куки или авторизация."
+  },
+  {
+   "id": "cors-reflect-origin-credentials",
+   "level": "P1",
+   "title": "CORS отражает любой Origin с credentials",
+   "refs": [
+    "AI-11",
+    "BR-18"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.py"
+   ],
+   "regex": "\\borigin\\s*:\\s*(?:true\\b|[\\\"']\\*[\\\"'])|Access-Control-Allow-Origin[\\\"']?\\s*,\\s*req(?:uest)?\\.headers(?:\\.origin|\\[[\\\"']origin[\\\"']\\]|\\.get\\([\\\"']origin[\\\"']\\))",
+   "near_present": "(?i)\\bcredentials\\s*:\\s*true|Access-Control-Allow-Credentials[\\\"']?\\s*,\\s*[\\\"']?true",
+   "window": 6,
+   "fix": "Задай список разрешённых доменов: cors({ origin: ['https://site.ru'], credentials: true })."
+  },
+  {
+   "id": "cors-fastapi-wildcard-credentials",
+   "level": "P1",
+   "title": "allow_origins=[\"*\"] вместе с allow_credentials=True",
+   "refs": [
+    "AI-11",
+    "BR-18"
+   ],
+   "globs": [
+    "**/*.py"
+   ],
+   "regex": "allow_origins\\s*=\\s*\\[\\s*[\\\"']\\*[\\\"']\\s*\\]",
+   "near_present": "allow_credentials\\s*=\\s*True",
+   "window": 8,
+   "fix": "Перечисли домены в allow_origins, если allow_credentials=True."
+  },
+  {
+   "id": "cors-flask-credentials-any-origin",
+   "level": "P1",
+   "title": "Flask-CORS: supports_credentials без списка доменов",
+   "refs": [
+    "AI-11",
+    "BR-18"
+   ],
+   "globs": [
+    "**/*.py"
+   ],
+   "regex": "\\bCORS\\([^)\\n]*supports_credentials\\s*=\\s*True",
+   "exclude_regex": "\\borigins\\s*=",
+   "fix": "Передай origins=[\"https://site.ru\"] вместе с supports_credentials=True."
+  },
+  {
+   "id": "weak-hash-secret",
+   "level": "P1",
+   "title": "md5/sha1 для паролей или токенов",
+   "refs": [
+    "AUTH-11",
+    "AI-07"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.vue",
+    "**/*.svelte",
+    "**/*.astro",
+    "**/*.py",
+    "**/*.php",
+    "**/*.rb",
+    "**/*.go"
+   ],
+   "regex": "(?i)createHash\\(\\s*[\\\"'](?:md5|sha1)[\\\"']|\\bhashlib\\.(?:md5|sha1)\\(|(?<![\\w.])(?:md5|sha1)\\(|CryptoJS\\.(?:MD5|SHA1)\\(",
+   "near_present": "(?i)passw|pwd|парол|token|secret|\\botp\\b|api_?key",
+   "window": 3,
+   "requires_in_file": "[Mm][Dd]5|[Ss][Hh][Aa]1",
+   "fix": "Для паролей используй bcrypt/argon2/scrypt, для токенов HMAC-SHA256 или crypto.randomBytes."
+  },
+  {
+   "id": "weak-random-js",
+   "level": "P1",
+   "title": "Math.random() для кода, токена или секрета",
+   "refs": [
+    "AUTH-08",
+    "AUTH-15",
+    "AUTH-23",
+    "AI-07",
+    "PRIV-15",
+    "ABU-01",
+    "PAY-08",
+    "BR-02"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.vue",
+    "**/*.svelte",
+    "**/*.astro",
+    "**/*.html",
+    "**/*.htm"
+   ],
+   "regex": "\\bMath\\.random\\(\\)",
+   "exclude_regex": "\\bkey\\s*=\\s*\\{",
+   "near_present": "(?i)token|secret|passw|\\botp\\b|\\bcode\\b|nonce|salt|session|verif|invite|reset|api_?key|\\bpin\\b",
+   "window": 2,
+   "fix": "Используй crypto.randomInt() или crypto.getRandomValues()/randomBytes для кодов и токенов."
+  },
+  {
+   "id": "weak-random-py",
+   "level": "P1",
+   "title": "random.* для кода, токена или секрета",
+   "refs": [
+    "AUTH-08",
+    "AUTH-23",
+    "AI-07",
+    "PRIV-15",
+    "ABU-01"
+   ],
+   "globs": [
+    "**/*.py"
+   ],
+   "regex": "\\brandom\\.(?:random|randint|randrange|choice|choices|sample|getrandbits)\\(",
+   "near_present": "(?i)token|secret|passw|\\botp\\b|\\bcode\\b|nonce|salt|session|verif|invite|reset|api_?key|\\bpin\\b",
+   "window": 2,
+   "fix": "Используй модуль secrets: secrets.randbelow(), secrets.token_urlsafe()."
+  },
+  {
+   "id": "jwt-decode-without-verify",
+   "level": "P1",
+   "title": "jwt.decode без jwt.verify в файле",
+   "refs": [
+    "AUTH-17",
+    "AI-07"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts"
+   ],
+   "regex": "\\bjwt\\.decode\\(",
+   "near_absent": "\\bjwt\\.verify\\(|\\bjwtVerify\\(|\\bverifyToken\\(|\\.verify\\(",
+   "window": "file",
+   "fix": "Для проверки прав используй jwt.verify(token, key, { algorithms: ['HS256'] }), decode не проверяет подпись."
+  },
+  {
+   "id": "jwt-verify-signature-false",
+   "level": "P1",
+   "title": "verify_signature: False",
+   "refs": [
+    "AUTH-17",
+    "AI-07"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.py"
+   ],
+   "regex": "[\\\"']?verify_signature[\\\"']?\\s*:\\s*(?:False|false)\\b",
+   "fix": "Не выключай проверку подписи JWT: передай ключ и algorithms."
+  },
+  {
+   "id": "jwt-alg-none",
+   "level": "P0",
+   "title": "JWT с алгоритмом none",
+   "refs": [
+    "AUTH-17",
+    "AI-07"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.py"
+   ],
+   "exclude_globs": [
+    "**/*.test.*",
+    "**/*.spec.*",
+    "**/test/**",
+    "**/tests/**",
+    "**/__tests__/**",
+    "**/fixtures/**",
+    "**/e2e/**",
+    "**/cypress/**"
+   ],
+   "regex": "(?i)\\balgorithms?[\\\"']?\\s*[:=]\\s*\\[?\\s*[\\\"']none[\\\"']",
+   "fix": "Разрешай только конкретный алгоритм (HS256, RS256), none позволяет подделать любой токен."
+  },
+  {
+   "id": "jwt-hardcoded-secret",
+   "level": "P1",
+   "title": "секрет JWT строкой в коде",
+   "refs": [
+    "AUTH-17",
+    "SEC-21"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.py"
+   ],
+   "exclude_globs": [
+    "**/*.test.*",
+    "**/*.spec.*",
+    "**/test/**",
+    "**/tests/**",
+    "**/__tests__/**",
+    "**/fixtures/**",
+    "**/e2e/**",
+    "**/cypress/**"
+   ],
+   "regex": "\\bjwt\\.(?:sign|verify|encode|decode)\\((?:[^()\\n]|\\([^()\\n]*\\))*?,\\s*[\\\"'][^\\\"'\\n]{1,64}[\\\"']\\s*[,)]",
+   "fix": "Бери секрет JWT из переменной окружения и смени текущий: он уже в коде."
+  },
+  {
+   "id": "debug-django-true",
+   "level": "P1",
+   "title": "DEBUG = True в настройках",
+   "refs": [
+    "AI-15",
+    "BR-28"
+   ],
+   "globs": [
+    "**/*.py"
+   ],
+   "exclude_globs": [
+    "**/*dev*.py",
+    "**/*local*.py",
+    "**/*test*.py",
+    "**/*.test.*",
+    "**/*.spec.*",
+    "**/test/**",
+    "**/tests/**",
+    "**/__tests__/**",
+    "**/fixtures/**",
+    "**/e2e/**",
+    "**/cypress/**"
+   ],
+   "regex": "^\\s*DEBUG\\s*=\\s*True\\b",
+   "fix": "Бери DEBUG из окружения: DEBUG = os.environ.get(\"DEBUG\") == \"1\", на сервере 0."
+  },
+  {
+   "id": "debug-flask-run",
+   "level": "P1",
+   "title": "app.run(debug=True)",
+   "refs": [
+    "AI-15",
+    "BR-28"
+   ],
+   "globs": [
+    "**/*.py"
+   ],
+   "regex": "\\.run\\([^)\\n]*\\bdebug\\s*=\\s*True",
+   "fix": "Убери debug=True: отладчик Werkzeug даёт выполнить код на сервере."
+  },
+  {
+   "id": "debug-fastapi",
+   "level": "P2",
+   "title": "FastAPI(debug=True) или uvicorn.run(reload=True)",
+   "refs": [
+    "AI-15"
+   ],
+   "globs": [
+    "**/*.py"
+   ],
+   "regex": "\\bFastAPI\\([^)\\n]*\\bdebug\\s*=\\s*True|\\buvicorn\\.run\\((?:[^()\\n]|\\([^()\\n]*\\))*\\breload\\s*=\\s*True",
+   "fix": "Выключи debug и reload в проде: подробные ошибки раскрывают код, а reload следит за файлами и перезапускает сервер."
+  },
+  {
+   "id": "open-redirect",
+   "level": "P1",
+   "title": "редирект на адрес из запроса",
+   "refs": [
+    "INJ-19",
+    "LNK-01",
+    "BR-29"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.vue",
+    "**/*.svelte",
+    "**/*.astro",
+    "**/*.py"
+   ],
+   "regex": "(?i)\\b(?:redirect|permanentRedirect|res\\.redirect|Response\\.redirect|NextResponse\\.redirect|HttpResponseRedirect|RedirectResponse)\\([^;\\n]*?(?:searchParams\\.get\\(|\\bquery\\.(?:next|redirect\\w*|return\\w*|callback\\w*|url|to|continue|dest\\w*|goto)\\b|request\\.(?:args|GET|query_params)(?:\\.get\\(|\\[)|req\\.query\\.|req\\.body\\.(?:next|redirect\\w*|url|return\\w*))|(?:window\\.)?location(?:\\.href)?\\s*=\\s*[^;\\n]*searchParams\\.get\\(|\\blocation\\.(?:assign|replace)\\(\\s*[^;\\n)]*\\b(?:searchParams|params|query)\\.get\\(|^[ \\t]*(?:(?:(?:const|let|var)\\s+)?(?P<rv>[A-Za-z_$][\\w$]*)\\s*(?::[^=\\n]+)?=\\s*(?:await\\s+)?[\\w$.?]*?(?:searchParams|args|GET|query_params)\\.get\\(\\s*[\\\"'](?:next|redirect\\w*|return\\w*|callback\\w*|url|to|continue|dest\\w*|goto|back|from|target)[\\\"']|(?:const|let|var)\\s*\\{\\s*(?:[^}]*?,\\s*)?(?P<rv2>next|redirect\\w*|return\\w*|callback\\w*|url|to|continue|dest\\w*|goto|back|from|target)\\s*(?:=[^,}]*)?(?:,[^}]*)?\\}\\s*=\\s*(?:await\\s+)?(?:props\\.)?searchParams\\b)[^\\n]*(?:\\n(?![^\\n]*(?:\\b(?:(?P=rv)|(?P=rv2))\\s*=(?!=)|\\b(?:(?P=rv)|(?P=rv2))\\s*\\.\\s*startsWith\\(|isSafe|isRelative|allow(?:ed|list)|whitelist|sameOrigin|url_has_allowed_host))[^\\n]*){0,40}?\\n[^\\n]*?(?P<at>(?:\\b(?:redirect|permanentRedirect|res\\.redirect|Response\\.redirect|NextResponse\\.redirect|HttpResponseRedirect|RedirectResponse)\\(\\s*(?:new\\s+URL\\(\\s*)?|\\brouter\\.(?:push|replace)\\(\\s*|\\b(?:window\\.)?location(?:\\.href)?\\s*=\\s*|\\blocation\\.(?:assign|replace)\\(\\s*)(?:(?P=rv)|(?P=rv2))\\b)|\\brouter\\.(?:push|replace)\\(\\s*[^;\\n]*?searchParams\\.get\\(",
+   "near_absent": "(?i)startsWith\\(\\s*[\\\"']/|isSafe|safeRedirect|allowed|whitelist|allowlist|isRelative|sameOrigin|isLocalUrl|url_has_allowed_host",
+   "window": 4,
+   "requires_in_file": "[Rr]edirect|REDIRECT|location|router\\.(?:push|replace)",
+   "fix": "Разрешай только свои адреса: u = new URL(next, свой origin), если u.origin чужой, веди на /, иначе редиректь на u.pathname + u.search (или сверяй со списком); одной проверки startsWith(\"/\") мало: путь с обратной косой чертой после / браузер читает как //чужой-домен."
+  },
+  {
+   "id": "path-traversal-js",
+   "level": "P1",
+   "title": "путь к файлу из запроса",
+   "refs": [
+    "INJ-15"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts"
+   ],
+   "regex": "\\b(?:path\\.(?:join|resolve)|sendFile|readFile(?:Sync)?|createReadStream|download|unlink(?:Sync)?|writeFile(?:Sync)?|readdir(?:Sync)?)\\([^;\\n]*?\\b(?:req\\.(?:query|params|body)\\b|params\\.\\w+|searchParams\\.get\\(|query\\.\\w+)|^[ \\t]*(?:(?:const|let|var)\\s+(?P<pv>[A-Za-z_$][\\w$]*)\\s*(?::[^=\\n]+)?=\\s*(?:await\\s+)?[\\w$.?]*?(?:searchParams\\.get\\(|\\bparams\\.\\w+|\\(\\s*await\\s+params\\s*\\)\\.\\w+|\\breq\\.(?:query|params|body)\\.\\w+)|(?:const|let|var)\\s*\\{\\s*(?:\\w+\\s*:\\s*)?(?P<pv2>[A-Za-z_$][\\w$]*)\\s*(?:=[^,}]*)?\\}\\s*=\\s*(?:await\\s+)?(?:\\w+\\.)?params\\b)[^\\n]*(?:\\n(?![^\\n]*(?:\\b(?:(?P=pv)|(?P=pv2))\\s*=(?!=)|\\bbasename\\(|\\bnormalize\\(|\\brealpath|\\.startsWith\\(|\\bsanitize|\\bsafe[A-Z_]|\\bisValid|\\ballow(?:ed|list)|\\bwhitelist))[^\\n]*){0,30}?\\n[^\\n]*?(?P<at>\\b(?:path\\.(?:join|resolve)|sendFile|readFile(?:Sync)?|createReadStream|unlink(?:Sync)?|writeFile(?:Sync)?|readdir(?:Sync)?|rm(?:Sync)?)\\([^;\\n]*?\\b(?:(?P=pv)|(?P=pv2))\\b)",
+   "near_absent": "(?i)\\bbasename\\(|normalize\\(|\\.startsWith\\(|sanitize|safe[A-Z_]|isValid|allow(?:ed|list)|whitelist",
+   "window": 3,
+   "fix": "Бери только path.basename() от ввода или сверяй имя со списком, иначе ../ откроет чужие файлы."
+  },
+  {
+   "id": "path-traversal-py",
+   "level": "P1",
+   "title": "путь к файлу из request в Python",
+   "refs": [
+    "INJ-15"
+   ],
+   "globs": [
+    "**/*.py"
+   ],
+   "regex": "\\b(?:open|send_file|FileResponse|os\\.path\\.join|Path)\\([^;\\n]*?\\brequest\\.(?:args|form|files|values|GET|POST|query_params|path_params|json)\\b",
+   "near_absent": "secure_filename|basename|safe_join|is_relative_to|relative_to",
+   "window": 3,
+   "fix": "Используй werkzeug.utils.secure_filename или safe_join и проверяй, что путь внутри папки."
+  },
+  {
+   "id": "next-remote-patterns-wildcard",
+   "level": "P1",
+   "title": "images.remotePatterns с hostname \"**\"",
+   "refs": [
+    "INJ-14",
+    "DOS-02"
+   ],
+   "globs": [
+    "**/next.config.*"
+   ],
+   "regex": "\\bhostname\\s*:\\s*[\\\"']\\*\\*?[\\\"']",
+   "fix": "Перечисли конкретные домены картинок: иначе твой сервер оптимизирует картинки с любого сайта."
+  },
+  {
+   "id": "next-powered-by-header",
+   "level": "P2",
+   "title": "не выключен заголовок X-Powered-By",
+   "refs": [
+    "BR-13",
+    "INF-20"
+   ],
+   "globs": [
+    "**/next.config.*"
+   ],
+   "regex": "\\bpoweredByHeader\\s*:\\s*false\\b",
+   "mode": "file_absent",
+   "fix": "Добавь poweredByHeader: false в next.config, чтобы не сообщать версию движка."
+  },
+  {
+   "id": "csp-unsafe-inline",
+   "level": "P1",
+   "title": "script-src с 'unsafe-inline' без nonce",
+   "refs": [
+    "AI-09",
+    "BR-01"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.vue",
+    "**/*.svelte",
+    "**/*.astro",
+    "**/*.html",
+    "**/*.htm",
+    "**/*.py",
+    "**/*.php",
+    "**/*.rb",
+    "**/*.go",
+    "**/*.conf",
+    "**/nginx*",
+    "**/nginx/**",
+    "**/sites-available/*",
+    "**/sites-enabled/*",
+    "**/conf.d/*",
+    "**/vercel.json",
+    "**/netlify.toml",
+    "**/_headers",
+    "**/Caddyfile",
+    "**/Caddyfile.*",
+    "**/*.caddyfile",
+    "**/*.caddy"
+   ],
+   "regex": "script-src[^;\\\"`\\n]*'unsafe-inline'|script-?[sS]rc[\\\"']?\\s*:\\s*\\[[^\\]]*'unsafe-inline'",
+   "exclude_regex": "'nonce-|\\bnonce\\b|'strict-dynamic'|'sha(?:256|384|512)-",
+   "fix": "Замени 'unsafe-inline' на nonce или хэши скриптов, иначе CSP не защищает от XSS."
+  },
+  {
+   "id": "next-server-actions-body-limit",
+   "level": "INFO",
+   "title": "serverActions.bodySizeLimit больше 10 МБ",
+   "refs": [
+    "DOS-01",
+    "BR-17",
+    "INF-19"
+   ],
+   "globs": [
+    "**/next.config.*"
+   ],
+   "regex": "(?i)\\bbodySizeLimit\\s*:\\s*[\\\"'](?:(?:1[1-9]|[2-9]\\d|\\d{3,})(?:\\.\\d+)?\\s*mb|\\d+(?:\\.\\d+)?\\s*gb)[\\\"']",
+   "fix": "Проверь, что большие тела запросов нужны: лимит выше 10 МБ упрощает забивание сервера."
+  },
+  {
+   "id": "log-secret",
+   "level": "P1",
+   "title": "в лог пишется пароль, код или токен",
+   "refs": [
+    "PRIV-01",
+    "MON-03",
+    "SEC-09"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.vue",
+    "**/*.svelte",
+    "**/*.astro",
+    "**/*.py"
+   ],
+   "regex": "\\b(?:console\\.(?:log|info|debug|warn|error|trace)|logger\\.(?:log|info|debug|warn|warning|error|trace|critical)|log\\.(?:info|debug|warn|error)|logging\\.(?:info|debug|warning|error|critical)|print)\\s*\\(",
+   "exclude_regex": "(?i)status[_ ]?code|exit[_ ]?code|error[_ ]?code|err(?:or)?\\.code|\\be\\.code|response\\.status|res\\.status|key[_ ]?code|char[_ ]?code|country[_ ]?code|lang(?:uage)?[_ ]?code|postal[_ ]?code|zip[_ ]?code|currency[_ ]?code|http[_ ]?code|return[_ ]?code|\\bcode\\s*===?",
+   "require_code": "(?i:\\b(?:otp|password|passwd|pwd|token|secret|apikey|api_key|access_token|refresh_token|id_token|auth_token|bot_token|code|pin|cvv)\\b)|[a-z](?:Token|Password|Secret|Otp|Pin)\\b|(?i:\\b(?:otp|sms|verification|verify|confirm(?:ation)?|auth|login|reset|one_?time)_?code\\b)",
+   "fix": "Не пиши в лог пароли, коды и токены: логируй факт события или mask()."
+  },
+  {
+   "id": "todo-security",
+   "level": "P1",
+   "title": "TODO/FIXME про авторизацию или безопасность",
+   "refs": [
+    "AI-04"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.vue",
+    "**/*.svelte",
+    "**/*.astro",
+    "**/*.html",
+    "**/*.htm",
+    "**/*.py",
+    "**/*.php",
+    "**/*.rb",
+    "**/*.go",
+    "**/*.yml",
+    "**/*.yaml",
+    "**/*.sql"
+   ],
+   "regex": "(?i)\\b(?:TODO|FIXME|XXX|HACK)\\b[^\\n]{0,100}?(?:\\bauth|\\blogin\\b|парол|passw|secur|безопас|permission|прав[ао] доступа|\\bcsrf\\b|\\bxss\\b|saniti[sz]|escap|rate.?limit|лимит запрос|\\badmin|админ|\\btoken|токен|secret|секрет|injection|инъекц|авториз|аутентиф|\\brls\\b|row.level|проверк\\w*\\s+(?:прав|доступ|сесси|подпис|токен|ввода))",
+   "in_comments": true,
+   "fix": "Закрой TODO до выкладки: недоделанная проверка прав или защиты обычно и есть дыра."
+  },
+  {
+   "id": "seed-default-credentials",
+   "level": "P1",
+   "title": "учётка по умолчанию (admin/admin, password123)",
+   "refs": [
+    "AI-13"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.vue",
+    "**/*.svelte",
+    "**/*.astro",
+    "**/*.html",
+    "**/*.htm",
+    "**/*.py",
+    "**/*.php",
+    "**/*.rb",
+    "**/*.go",
+    "**/*.sql",
+    "**/*.yml",
+    "**/*.yaml",
+    "**/*.json"
+   ],
+   "exclude_globs": [
+    "**/*.test.*",
+    "**/*.spec.*",
+    "**/test/**",
+    "**/tests/**",
+    "**/__tests__/**",
+    "**/fixtures/**",
+    "**/e2e/**",
+    "**/cypress/**"
+   ],
+   "regex": "(?i)\\b(?:password|passwd|pass|pwd|парол\\w*)[\\\"']?\\s*[:=]\\s*[\\\"'](?:admin|admin123|password1|password123|123456|12345678|123456789|qwerty|qwerty123|root|toor|test123|p@ssw0rd|letmein|changeme|1234)[\\\"']|[\\\"'](?:admin|root)[\\\"']\\s*,\\s*[\\\"'](?:admin|root|admin123|123456|password123)[\\\"']",
+   "requires_in_file": "[Pp]ass|PASS|[Pp]wd|PWD|[Пп]арол|ПАРОЛ|[\\\"'](?:[Aa]dmin|ADMIN|[Rr]oot|ROOT)[\\\"']",
+   "fix": "Бери пароль администратора из переменной окружения при сидировании и смени его на сервере."
+  },
+  {
+   "id": "telegram-init-data-unsafe",
+   "level": "P1",
+   "title": "initDataUnsafe используется для проверки прав",
+   "refs": [
+    "AUTH-18",
+    "AI-05",
+    "PAY-06",
+    "BR-15"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.vue",
+    "**/*.svelte",
+    "**/*.astro",
+    "**/*.html",
+    "**/*.htm"
+   ],
+   "regex": "\\binitDataUnsafe\\b(?!\\s*\\??\\.\\s*user\\s*\\??\\.\\s*(?:first_name|last_name|username|photo_url|language_code|is_premium)\\b)(?!\\s*\\??\\.\\s*(?:theme_params|start_param|chat_type)\\b)",
+   "near_present": "(?i)\\b(?:admin|role|isAdmin|is_admin|owner|permission|allowed|whitelist|allowlist|ADMIN_IDS?|access|fetch|axios|Authorization|headers)\\b|user\\??\\.id\\s*(?:===?|!==?|\\bin\\b)|\\.includes\\(",
+   "window": 3,
+   "fix": "Права проверяй на сервере по initData с проверкой подписи (HMAC от токена бота), initDataUnsafe подделывается."
+  },
+  {
+   "id": "server-action-no-auth",
+   "level": "P2",
+   "title": "Server Action без проверки сессии (эвристика)",
+   "refs": [
+    "AUTH-01",
+    "AI-03",
+    "SUP-02"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts"
+   ],
+   "regex": "^\\s*[\\\"']use server[\\\"']",
+   "mode": "server_actions",
+   "auth_regex": "\\b(?:auth|getSession|getServerSession|requireAdmin|requireUser|requireAuth|requireSession|verifySession|currentUser|getCurrentUser|getUser|validateRequest|checkAuth|ensureAuth|assertAdmin|isAdmin|withAuth|protect)\\s*\\(|\\bsession\\b|\\bgetServerSession\\b|supabase\\.auth\\.getUser",
+   "fix": "Проверь сессию в начале каждой экспортируемой функции \"use server\" (await auth()), её можно вызвать напрямую POST-запросом; публичное действие пометь security-ok с причиной."
+  },
+  {
+   "id": "route-handler-no-auth",
+   "level": "P2",
+   "title": "route handler меняет данные или отдаёт объект по id без проверки сессии (эвристика)",
+   "refs": [
+    "AUTH-06",
+    "AUTH-02"
+   ],
+   "globs": [
+    "**/app/**/route.js",
+    "**/app/**/route.mjs",
+    "**/app/**/route.cjs",
+    "**/app/**/route.ts",
+    "**/app/**/route.mts",
+    "**/app/**/route.cts"
+   ],
+   "regex": "^[ \\t]*export\\s+(?:async\\s+function|function|const)\\s+(?:GET|HEAD|POST|PUT|PATCH|DELETE)\\b",
+   "mode": "route_handlers",
+   "auth_regex": "\\b(?:auth|getSession|getServerSession|requireAdmin|requireUser|requireAuth|requireSession|verifySession|currentUser|getCurrentUser|getUser|validateRequest|checkAuth|ensureAuth|assertAdmin|isAdmin|withAuth|withAdmin|protect)\\s*\\(|\\b(?:get|require|verify|check|ensure|assert|validate)(?:Current)?(?:User|Session|Admin|Auth|Owner|Role)\\w*\\s*\\(|\\bsession\\b|supabase\\.auth\\.getUser|\\bcreateHmac\\b|\\btimingSafeEqual\\b|\\b(?:verify|check|validate)\\w*Signature\\w*\\s*\\(|[\\\"']x-telegram-bot-api-secret-token[\\\"']|\\bCRON_SECRET\\b|\\b[Aa]uthorization\\b|\\bBearer\\b",
+   "fix": "Проверь сессию и роль в начале обработчика (const s = await getSession(); if (!s) вернуть 401), а для объекта по id ещё и владельца (WHERE id = ? AND user_id = ?); вебхук проверяет подпись; публичный маршрут пометь security-ok с причиной."
+  },
+  {
+   "id": "dockerfile-no-user",
+   "level": "P2",
+   "title": "в Dockerfile нет USER: процесс работает от root",
+   "refs": [
+    "SUP-18"
+   ],
+   "globs": [
+    "**/Dockerfile",
+    "**/Dockerfile.*",
+    "**/*.dockerfile",
+    "**/Containerfile"
+   ],
+   "regex": "(?i)^\\s*USER\\s+\\S+",
+   "mode": "file_absent",
+   "fix": "Добавь пользователя без прав: USER node (или RUN adduser ... && USER app) перед CMD."
+  },
+  {
+   "id": "dockerfile-user-root",
+   "level": "P2",
+   "title": "последний USER в Dockerfile: root",
+   "refs": [
+    "SUP-18"
+   ],
+   "globs": [
+    "**/Dockerfile",
+    "**/Dockerfile.*",
+    "**/*.dockerfile",
+    "**/Containerfile"
+   ],
+   "regex": "(?i)^[ \\t]*USER[ \\t]+(?:root|0)(?::\\S+)?[ \\t]*$(?![\\s\\S]*^[ \\t]*USER\\s)",
+   "fix": "Переключись на пользователя без прав перед CMD: USER node."
+  },
+  {
+   "id": "dockerfile-secret-env",
+   "level": "P1",
+   "title": "ENV/ARG с секретом в Dockerfile",
+   "refs": [
+    "SEC-08"
+   ],
+   "globs": [
+    "**/Dockerfile",
+    "**/Dockerfile.*",
+    "**/*.dockerfile",
+    "**/Containerfile"
+   ],
+   "regex": "(?i)^\\s*(?:ENV|ARG)\\s+(?![A-Za-z0-9_]*_FILE\\b)[A-Za-z0-9_]*(?:SECRET|TOKEN|PASSWORD|PASSWD|API_?KEY|PRIVATE_?KEY|ACCESS_?KEY|DATABASE_URL|DB_PASS\\w*|CREDENTIALS)[A-Za-z0-9_]*",
+   "fix": "Секреты в ENV/ARG остаются в слоях образа: передавай их при запуске (env_file) или через RUN --mount=type=secret."
+  },
+  {
+   "id": "dockerfile-from-latest",
+   "level": "P2",
+   "title": "FROM без тега или с :latest",
+   "refs": [
+    "SUP-17",
+    "INF-03"
+   ],
+   "globs": [
+    "**/Dockerfile",
+    "**/Dockerfile.*",
+    "**/*.dockerfile",
+    "**/Containerfile"
+   ],
+   "regex": "(?i)^\\s*FROM\\s+(?:--platform=\\S+\\s+)?([^\\s:@]+)(?::latest)?(?:\\s+AS\\s+\\S+)?\\s*$",
+   "skip_stage_alias": true,
+   "fix": "Закрепи версию образа: FROM node:22-alpine (лучше с @sha256)."
+  },
+  {
+   "id": "dockerfile-add-url",
+   "level": "P2",
+   "title": "ADD с http(s)-адресом",
+   "refs": [
+    "SUP-25"
+   ],
+   "globs": [
+    "**/Dockerfile",
+    "**/Dockerfile.*",
+    "**/*.dockerfile",
+    "**/Containerfile"
+   ],
+   "regex": "(?i)^\\s*ADD\\s+(?:--\\S+\\s+)*https?://",
+   "fix": "Скачивай через RUN curl с проверкой контрольной суммы или ADD --checksum."
+  },
+  {
+   "id": "compose-db-port-public",
+   "level": "P1",
+   "title": "порт базы, Ollama или Docker API опубликован на все интерфейсы",
+   "refs": [
+    "SUP-19",
+    "AI-12",
+    "ABU-03",
+    "INF-08",
+    "INF-16"
+   ],
+   "globs": [
+    "**/docker-compose*.yml",
+    "**/docker-compose*.yaml",
+    "**/compose*.yml",
+    "**/compose*.yaml"
+   ],
+   "regex": "^\\s*-\\s*[\\\"']?(?!(?:127\\.0\\.0\\.1|localhost|\\[?::1\\]?):)(?:(?:\\d{1,3}\\.){3}\\d{1,3}:)?(?:\\$\\{[^}]+\\}:|\\d+(?:-\\d+)?:)?(?:5432|3306|6379|27017|9200|9300|5984|11211|8086|9042|7687|1433|5672|15672|6333|6334|8123|11434|2375|2376|2019)(?:/tcp)?[\\\"']?\\s*(?:#.*)?$",
+   "yaml_parent": "ports",
+   "fix": "Публикуй порт базы только на localhost: \"127.0.0.1:5432:5432\" или убери ports совсем."
+  },
+  {
+   "id": "compose-privileged",
+   "level": "P1",
+   "title": "privileged: true в docker-compose",
+   "refs": [
+    "SUP-18",
+    "AI-12",
+    "INF-10"
+   ],
+   "globs": [
+    "**/docker-compose*.yml",
+    "**/docker-compose*.yaml",
+    "**/compose*.yml",
+    "**/compose*.yaml"
+   ],
+   "regex": "^\\s*privileged\\s*:\\s*[\\\"']?true\\b",
+   "fix": "Убери privileged: true, дай только нужные cap_add."
+  },
+  {
+   "id": "compose-network-host",
+   "level": "P2",
+   "title": "network_mode: host",
+   "refs": [
+    "SUP-18",
+    "AI-12",
+    "INF-10"
+   ],
+   "globs": [
+    "**/docker-compose*.yml",
+    "**/docker-compose*.yaml",
+    "**/compose*.yml",
+    "**/compose*.yaml"
+   ],
+   "regex": "^\\s*network_mode\\s*:\\s*[\\\"']?host\\b",
+   "fix": "Используй сеть по умолчанию и публикуй нужные порты на 127.0.0.1."
+  },
+  {
+   "id": "docker-socket-mount",
+   "level": "P1",
+   "title": "в контейнер проброшен docker.sock",
+   "refs": [
+    "SUP-18",
+    "AI-12",
+    "INF-10"
+   ],
+   "globs": [
+    "**/docker-compose*.yml",
+    "**/docker-compose*.yaml",
+    "**/compose*.yml",
+    "**/compose*.yaml",
+    "**/*.yml",
+    "**/*.yaml"
+   ],
+   "regex": "/var/run/docker\\.sock",
+   "fix": "Не пробрасывай docker.sock: это root на хосте для любого, кто взломал контейнер."
+  },
+  {
+   "id": "gha-pull-request-target",
+   "level": "P1",
+   "title": "workflow на pull_request_target",
+   "refs": [
+    "SUP-14",
+    "INF-29"
+   ],
+   "globs": [
+    "**/.github/workflows/*.yml",
+    "**/.github/workflows/*.yaml"
+   ],
+   "regex": "\\bpull_request_target\\b",
+   "fix": "Используй pull_request; pull_request_target даёт чужому PR секреты и права на запись."
+  },
+  {
+   "id": "gha-prt-checkout-head",
+   "level": "P0",
+   "title": "pull_request_target выкачивает код из PR",
+   "refs": [
+    "SUP-14",
+    "INF-29"
+   ],
+   "globs": [
+    "**/.github/workflows/*.yml",
+    "**/.github/workflows/*.yaml"
+   ],
+   "regex": "github\\.event\\.pull_request\\.head\\.(?:sha|ref)\\b|\\bgithub\\.head_ref\\b",
+   "requires_in_file": "\\bpull_request_target\\b",
+   "fix": "Не запускай код из чужого PR в pull_request_target: переключись на pull_request."
+  },
+  {
+   "id": "gha-permissions-write-all",
+   "level": "P1",
+   "title": "permissions: write-all",
+   "refs": [
+    "SUP-14",
+    "INF-29"
+   ],
+   "globs": [
+    "**/.github/workflows/*.yml",
+    "**/.github/workflows/*.yaml"
+   ],
+   "regex": "^\\s*permissions\\s*:\\s*[\\\"']?write-all\\b",
+   "fix": "Выдай минимальные права: permissions: contents: read."
+  },
+  {
+   "id": "gha-echo-secret",
+   "level": "P1",
+   "title": "секрет печатается в лог Actions",
+   "refs": [
+    "SEC-13"
+   ],
+   "globs": [
+    "**/.github/workflows/*.yml",
+    "**/.github/workflows/*.yaml"
+   ],
+   "regex": "(?i)\\b(?:echo|printf)\\b[^\\n]*\\$\\{\\{\\s*secrets\\.",
+   "exclude_regex": ">>?\\s*[\\\"']?[~\\w./$-]|\\|\\s*(?:ssh-add|base64|gpg|docker\\s+login|tee\\s)",
+   "fix": "Не печатай секреты: передавай их через env: и используй в команде без echo."
+  },
+  {
+   "id": "gha-script-injection",
+   "level": "P1",
+   "title": "данные из PR или issue подставляются в run",
+   "refs": [
+    "SUP-14",
+    "INF-29"
+   ],
+   "globs": [
+    "**/.github/workflows/*.yml",
+    "**/.github/workflows/*.yaml"
+   ],
+   "regex": "\\$\\{\\{\\s*github\\.event\\.(?:issue\\.(?:title|body)|pull_request\\.(?:title|body|head\\.ref|head\\.label)|comment\\.body|review\\.body|review_comment\\.body|head_commit\\.(?:message|author\\.(?:email|name))|commits\\.[^}]*\\.(?:message|author\\.(?:email|name))|pages\\.[^}]*\\.page_name|workflow_run\\.head_branch|discussion\\.(?:title|body))\\s*\\}\\}|\\$\\{\\{\\s*github\\.head_ref\\s*\\}\\}",
+   "exclude_regex": "^\\s*[A-Za-z_][A-Za-z0-9_]*\\s*:\\s*[\\\"']?\\$\\{\\{",
+   "fix": "Передай значение через env: TITLE: ${{ ... }} и используй \"$TITLE\" в команде."
+  },
+  {
+   "id": "gha-unpinned-action",
+   "level": "P2",
+   "title": "сторонний action без закрепления по SHA",
+   "refs": [
+    "SUP-13",
+    "SEC-13",
+    "INF-29"
+   ],
+   "globs": [
+    "**/.github/workflows/*.yml",
+    "**/.github/workflows/*.yaml"
+   ],
+   "regex": "^\\s*-?\\s*uses\\s*:\\s*[\\\"']?(?!\\./|docker://|(?:actions|github)/)[\\w.\\-]+/[\\w.\\-/]+@(?![0-9a-f]{40}\\b)[\\w.\\-/]+",
+   "fix": "Закрепи сторонний action по полному SHA коммита: uses: owner/action@<40 символов> # v2."
+  },
+  {
+   "id": "curl-pipe-shell",
+   "level": "P2",
+   "title": "curl | bash, iwr | iex: выполнение скрипта из сети без проверки",
+   "refs": [
+    "SUP-25"
+   ],
+   "globs": [
+    "**/*.sh",
+    "**/*.bash",
+    "**/*.zsh",
+    "**/*.ps1",
+    "**/Makefile",
+    "**/Procfile",
+    "**/Dockerfile",
+    "**/Dockerfile.*",
+    "**/*.dockerfile",
+    "**/Containerfile",
+    "**/*.yml",
+    "**/*.yaml"
+   ],
+   "regex": "(?i)\\b(?:curl|wget)\\b[^\\n|;]*\\|\\s*(?:sudo\\s+)?(?:-E\\s+)?(?:ba|z|da)?sh\\b|(?i:\\b(?:iwr|irm|Invoke-WebRequest|Invoke-RestMethod)\\b[^\\n|]*\\|\\s*(?:iex|Invoke-Expression)\\b)",
+   "fix": "Скачай скрипт в файл, проверь контрольную сумму и только потом запускай."
+  },
+  {
+   "id": "systemd-env-secret",
+   "level": "P2",
+   "title": "секрет в Environment= systemd-юнита",
+   "refs": [
+    "SEC-10",
+    "INF-12"
+   ],
+   "globs": [
+    "**/*.service"
+   ],
+   "regex": "(?i)^\\s*Environment\\s*=.*?\\b[A-Za-z0-9_]*(?:SECRET|TOKEN|PASSWORD|PASSWD|API_?KEY|PRIVATE|ACCESS_?KEY|DATABASE_URL|DSN|DB_PASS\\w*|CREDENTIALS)[A-Za-z0-9_]*\\s*=|^\\s*SetCredential\\s*=",
+   "fix": "Секрет в Environment= виден через systemctl show и наследуется дочерними процессами: вынеси его в EnvironmentFile= с правами 600 или в LoadCredential=."
+  },
+  {
+   "id": "caddy-browse",
+   "level": "P1",
+   "title": "Caddy показывает список файлов (browse)",
+   "refs": [
+    "SEC-11",
+    "AI-14",
+    "INF-17"
+   ],
+   "globs": [
+    "**/Caddyfile",
+    "**/Caddyfile.*",
+    "**/*.caddyfile",
+    "**/*.caddy"
+   ],
+   "regex": "(?i)\\bfile_server\\b[^\\n{]*\\bbrowse\\b|^\\s*browse\\b",
+   "fix": "Убери browse из file_server, иначе любой видит все файлы папки."
+  },
+  {
+   "id": "nginx-autoindex",
+   "level": "P1",
+   "title": "nginx autoindex on",
+   "refs": [
+    "SEC-11",
+    "AI-14"
+   ],
+   "globs": [
+    "**/*.conf",
+    "**/nginx*",
+    "**/nginx/**",
+    "**/sites-available/*",
+    "**/sites-enabled/*",
+    "**/conf.d/*"
+   ],
+   "regex": "(?i)\\bautoindex\\s+on\\s*;",
+   "fix": "Выключи autoindex: autoindex off;"
+  },
+  {
+   "id": "chmod-777",
+   "level": "P2",
+   "title": "chmod 777, 666, o+w: запись для всех пользователей сервера",
+   "refs": [
+    "AI-12",
+    "PRIV-26",
+    "INF-11"
+   ],
+   "globs": [
+    "**/*.sh",
+    "**/*.bash",
+    "**/*.zsh",
+    "**/*.ps1",
+    "**/Makefile",
+    "**/Procfile",
+    "**/Dockerfile",
+    "**/Dockerfile.*",
+    "**/*.dockerfile",
+    "**/Containerfile",
+    "**/*.yml",
+    "**/*.yaml",
+    "**/*.py",
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts"
+   ],
+   "regex": "\\bchmod\\s+(?:-[A-Za-z]+\\s+)*(?:0?777|0?666|a\\+rwx|ugo\\+rwx|[ugoa]*[oa][+=][rwxX]*w[rwxX]*)(?=\\s|$)|\\bchmod(?:Sync)?\\([^,\\n]+,\\s*0o?(?:777|666)\\b",
+   "fix": "Дай минимальные права: 750 для папок, 640 для файлов, владелец: пользователь сайта."
+  },
+  {
+   "id": "ssh-strict-host-key-off",
+   "level": "P2",
+   "title": "StrictHostKeyChecking=no",
+   "refs": [
+    "INF-35",
+    "SUP-15"
+   ],
+   "globs": [
+    "**/*.sh",
+    "**/*.bash",
+    "**/*.zsh",
+    "**/*.ps1",
+    "**/Makefile",
+    "**/Procfile",
+    "**/Dockerfile",
+    "**/Dockerfile.*",
+    "**/*.dockerfile",
+    "**/Containerfile",
+    "**/*.yml",
+    "**/*.yaml",
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.py"
+   ],
+   "regex": "StrictHostKeyChecking[= ]+no\\b",
+   "fix": "Добавь ключ сервера в known_hosts (ssh-keyscan один раз) или используй accept-new."
+  },
+  {
+   "id": "sshpass-password",
+   "level": "P1",
+   "title": "пароль SSH в командной строке (sshpass -p)",
+   "refs": [
+    "SEC-04"
+   ],
+   "globs": [
+    "**/*.sh",
+    "**/*.bash",
+    "**/*.zsh",
+    "**/*.ps1",
+    "**/Makefile",
+    "**/Procfile",
+    "**/Dockerfile",
+    "**/Dockerfile.*",
+    "**/*.dockerfile",
+    "**/Containerfile",
+    "**/*.yml",
+    "**/*.yaml",
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.py",
+    "**/package.json"
+   ],
+   "regex": "\\bsshpass\\s+-p\\s*\\S+",
+   "fix": "Перейди на вход по SSH-ключу; пароль в команде виден в истории и списке процессов."
+  },
+  {
+   "id": "sshd-weak-config",
+   "level": "P1",
+   "title": "sshd: вход по паролю, keyboard-interactive или root",
+   "refs": [
+    "AI-12",
+    "INF-01"
+   ],
+   "globs": [
+    "**/sshd_config",
+    "**/sshd_config.d/*",
+    "**/*sshd*.conf"
+   ],
+   "regex": "(?i)^\\s*(?:PasswordAuthentication\\s+yes|PermitRootLogin\\s+yes|PermitEmptyPasswords\\s+yes|KbdInteractiveAuthentication\\s+yes|ChallengeResponseAuthentication\\s+yes)\\b",
+   "fix": "Поставь PasswordAuthentication no и PermitRootLogin no (или prohibit-password), входи по ключу."
+  },
+  {
+   "id": "service-role-in-client",
+   "level": "P0",
+   "title": "ключ service_role в клиентском компоненте",
+   "refs": [
+    "SEC-17",
+    "AI-02"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.vue",
+    "**/*.svelte",
+    "**/*.astro",
+    "**/*.html",
+    "**/*.htm"
+   ],
+   "regex": "(?i)\\bservice_role\\b|SERVICE_ROLE_KEY|SUPABASE_SERVICE_KEY|SUPABASE_SECRET_KEY|\\bsb_secret_",
+   "requires_in_file": "^\\s*[\\\"']use client[\\\"']",
+   "fix": "Ключ service_role используй только в серверном коде (route handler, server action, import 'server-only')."
+  },
+  {
+   "id": "firebase-open-write",
+   "level": "P0",
+   "title": "правила Firebase разрешают запись всем",
+   "refs": [
+    "AI-02"
+   ],
+   "globs": [
+    "**/*.rules",
+    "**/firestore.rules",
+    "**/storage.rules",
+    "**/database.rules.json",
+    "**/*.rules.json"
+   ],
+   "regex": "\\ballow\\s+(?:[a-z]+\\s*,\\s*)*(?:write|create|update|delete)\\b(?:\\s*,\\s*[a-z]+)*\\s*(?::\\s*if\\s+(?:true\\b|request\\.time\\s*<)|;)|[\\\"']\\.write[\\\"']\\s*:\\s*(?:true|[\\\"']true[\\\"'])",
+   "fix": "Разреши запись только владельцу: allow write: if request.auth != null && request.auth.uid == userId;"
+  },
+  {
+   "id": "supabase-rls-disabled",
+   "level": "P1",
+   "title": "выключен RLS у таблицы",
+   "refs": [
+    "SEC-17",
+    "AI-02"
+   ],
+   "globs": [
+    "**/*.sql",
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts"
+   ],
+   "regex": "(?i)\\bdisable\\s+row\\s+level\\s+security\\b",
+   "fix": "Включи RLS (enable row level security) и опиши политики, иначе anon-ключ читает всю таблицу."
+  },
+  {
+   "id": "sql-grant-anon",
+   "level": "P1",
+   "title": "запись в таблицу разрешена anon/public",
+   "refs": [
+    "SEC-17",
+    "AI-02"
+   ],
+   "globs": [
+    "**/*.sql"
+   ],
+   "regex": "(?i)\\bgrant\\s+(?:all|insert|update|delete)\\b[^;]*\\bto\\s+(?:anon|public)\\b",
+   "fix": "Не выдавай anon права на запись; используй RLS-политики с проверкой auth.uid()."
+  },
+  {
+   "id": "cookie-httponly-false",
+   "level": "P2",
+   "title": "кука с httpOnly: false",
+   "refs": [
+    "AUTH-14",
+    "BR-14"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.vue",
+    "**/*.svelte",
+    "**/*.astro",
+    "**/*.py",
+    "**/*.php",
+    "**/*.rb",
+    "**/*.go"
+   ],
+   "regex": "(?i)\\bhttp_?only[\\\"']?\\s*[:=]\\s*false\\b",
+   "fix": "Сессионные куки ставь с httpOnly: true, secure: true, sameSite: 'lax'."
+  },
+  {
+   "id": "postmessage-wildcard",
+   "level": "P2",
+   "title": "postMessage на любой origin (\"*\")",
+   "refs": [
+    "BR-21"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.vue",
+    "**/*.svelte",
+    "**/*.astro",
+    "**/*.html",
+    "**/*.htm"
+   ],
+   "regex": "\\.postMessage\\([^;\\n]*,\\s*[\\\"']\\*[\\\"']\\s*\\)",
+   "fix": "Укажи точный origin получателя вторым аргументом postMessage."
+  },
+  {
+   "id": "message-listener-no-origin",
+   "level": "P2",
+   "title": "обработчик message без проверки origin",
+   "refs": [
+    "BR-21"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.vue",
+    "**/*.svelte",
+    "**/*.astro",
+    "**/*.html",
+    "**/*.htm"
+   ],
+   "regex": "\\baddEventListener\\(\\s*[\\\"']message[\\\"']",
+   "near_absent": "\\.origin\\b",
+   "window": 8,
+   "fix": "Проверяй event.origin в обработчике message до работы с event.data."
+  },
+  {
+   "id": "localstorage-token",
+   "level": "P2",
+   "title": "токен, сессия или код в localStorage или sessionStorage",
+   "refs": [
+    "AUTH-17",
+    "BR-19"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.vue",
+    "**/*.svelte",
+    "**/*.astro",
+    "**/*.html",
+    "**/*.htm"
+   ],
+   "regex": "\\b(?:localStorage|sessionStorage)\\.setItem\\(\\s*[\\\"'`][^\\\"'`]*(?i:token|jwt|session|auth|secret|password|otp|admin)",
+   "fix": "Храни сессию в httpOnly-куке: localStorage читает любой XSS."
+  },
+  {
+   "id": "weak-secret-literal",
+   "level": "P1",
+   "title": "слабый секрет строкой (secret, keyboard cat)",
+   "refs": [
+    "SEC-21",
+    "AI-07"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.vue",
+    "**/*.svelte",
+    "**/*.astro",
+    "**/*.py",
+    "**/*.php",
+    "**/*.rb",
+    "**/*.go"
+   ],
+   "exclude_globs": [
+    "**/*.test.*",
+    "**/*.spec.*",
+    "**/test/**",
+    "**/tests/**",
+    "**/__tests__/**",
+    "**/fixtures/**",
+    "**/e2e/**",
+    "**/cypress/**"
+   ],
+   "regex": "(?i)\\b(?:secret_?key|jwt_?secret|session_?secret|cookie_?secret|auth_?secret|secret)[\\\"']?\\s*[:=]\\s*[\\\"'](?:secret|dev|devsecret|changeme|change-me|mysecret|supersecret|keyboard cat|your-secret|yoursecret|test|123456|secretkey|secret-key|jwt-secret|jwtsecret|s3cr3t|default)[\\\"']",
+   "requires_in_file": "[Ss]ecret|SECRET",
+   "fix": "Сгенерируй длинный случайный секрет (openssl rand -base64 32) и храни в переменной окружения."
+  },
+  {
+   "id": "django-insecure-key",
+   "level": "P1",
+   "title": "SECRET_KEY django-insecure в коде",
+   "refs": [
+    "SEC-21"
+   ],
+   "globs": [
+    "**/*.py"
+   ],
+   "regex": "django-insecure-[^\\\"'\\s]{10,}",
+   "fix": "Сгенерируй новый SECRET_KEY и бери его из переменной окружения."
+  },
+  {
+   "id": "llm-dangerously-allow-browser",
+   "level": "P0",
+   "title": "SDK LLM в браузере (dangerouslyAllowBrowser, anthropic-dangerous-direct-browser-access)",
+   "refs": [
+    "SEC-02",
+    "AI-25"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.vue",
+    "**/*.svelte",
+    "**/*.astro",
+    "**/*.html",
+    "**/*.htm"
+   ],
+   "regex": "\\bdangerouslyAllowBrowser\\s*:\\s*true\\b|anthropic-dangerous-direct-browser-access",
+   "fix": "Ключ LLM уходит в браузер: убери dangerouslyAllowBrowser, вызывай API из серверного кода (route handler, server action, свой бэкенд), а ключ отзови и выпусти новый."
+  },
+  {
+   "id": "telegram-bot-api-in-client",
+   "level": "P0",
+   "title": "запрос к api.telegram.org/bot из кода в браузере (токен бота уходит клиенту)",
+   "refs": [
+    "SEC-05",
+    "PRIV-06",
+    "BR-20"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.vue",
+    "**/*.svelte",
+    "**/*.astro",
+    "**/*.html",
+    "**/*.htm"
+   ],
+   "context": "client",
+   "regex": "api\\.telegram\\.org/bot",
+   "fix": "Запрос к Bot API из браузера раскрывает токен бота: перенеси отправку на сервер (route handler, функция), а токен отзови через @BotFather (/revoke)."
+  },
+  {
+   "id": "build-source-maps-enabled",
+   "level": "P1",
+   "title": "source maps включены в продакшен-сборке",
+   "refs": [
+    "SEC-06",
+    "AI-14",
+    "BR-13"
+   ],
+   "globs": [
+    "**/next.config.*",
+    "**/vite.config.*",
+    "**/astro.config.*",
+    "**/webpack.config.*",
+    "**/rollup.config.*",
+    "**/nuxt.config.*",
+    "**/svelte.config.*",
+    "**/vue.config.*",
+    "**/rspack.config.*"
+   ],
+   "regex": "\\bproductionBrowserSourceMaps\\s*:\\s*true\\b|\\bsourcemap\\s*:\\s*(?:true\\b|[\\\"'](?:inline|hidden)[\\\"'])|\\bdevtool\\s*:\\s*[\\\"'](?:hidden-|inline-|cheap-(?:module-)?)?source-map[\\\"']",
+   "near_absent": "filesToDeleteAfterUpload|deleteSourcemapsAfterUpload\\s*:\\s*true|withSentryConfig",
+   "window": "file",
+   "fix": "Выключи source maps в продакшен-сборке (productionBrowserSourceMaps: false, build.sourcemap: false) или загружай их в Sentry и удаляй из папки сборки: иначе исходники и комментарии читаются в браузере."
+  },
+  {
+   "id": "sentry-keeps-source-maps",
+   "level": "P1",
+   "title": "Sentry оставляет .map в сборке (deleteSourcemapsAfterUpload: false)",
+   "refs": [
+    "SEC-06"
+   ],
+   "globs": [
+    "**/next.config.*",
+    "**/vite.config.*",
+    "**/astro.config.*",
+    "**/webpack.config.*",
+    "**/rollup.config.*",
+    "**/nuxt.config.*",
+    "**/svelte.config.*",
+    "**/vue.config.*",
+    "**/rspack.config.*"
+   ],
+   "regex": "\\bdeleteSourcemapsAfterUpload\\s*:\\s*false\\b",
+   "fix": "Файлы .map остаются в папке сборки и уходят на сервер: включи deleteSourcemapsAfterUpload: true или удаляй *.map перед выкладкой."
+  },
+  {
+   "id": "next-config-env-secret",
+   "level": "P2",
+   "title": "секрет в env next.config (вшивается в клиентский JS при сборке)",
+   "refs": [
+    "SEC-18",
+    "SEC-01"
+   ],
+   "globs": [
+    "**/next.config.*"
+   ],
+   "regex": "(?s)\\benv\\s*:\\s*\\{[^}]*?(?P<at>[\\\"']?\\b(?![A-Za-z0-9_]*PUBLISHABLE)[A-Za-z0-9_]*(?:SECRET|TOKEN|PASSWORD|PASSWD|PRIVATE|API_?KEY|ACCESS_?KEY|SERVICE_ROLE|DATABASE_URL|DB_URL)[A-Za-z0-9_]*[\\\"']?\\s*:)",
+   "fix": "Всё из env в next.config попадает в клиентский JS при сборке, независимо от префикса: убери секрет из env и читай его через process.env только в серверном коде."
+  },
+  {
+   "id": "python-httpx-log-token",
+   "level": "P2",
+   "title": "logging INFO/DEBUG в боте без приглушения httpx (токен бота в URL логов)",
+   "refs": [
+    "SEC-09"
+   ],
+   "globs": [
+    "**/*.py"
+   ],
+   "regex": "\\blogging\\.basicConfig\\((?:[^()]|\\([^()]*\\))*?\\blevel\\s*=\\s*(?:logging\\.)?[\\\"']?(?:DEBUG|INFO)\\b",
+   "near_absent": "getLogger\\(\\s*[\\\"']httpx[\\\"']\\s*\\)|[\\\"']httpx[\\\"']\\s*:\\s*\\{",
+   "near_present": "(?i)\\btelegram\\b|\\btelebot\\b|\\bhttpx\\b|api\\.telegram\\.org",
+   "window": "file",
+   "requires_in_file": "logging\\.basicConfig",
+   "fix": "На уровне INFO httpx пишет в лог адрес запроса с токеном бота (urllib3 делает так на DEBUG): добавь logging.getLogger(\"httpx\").setLevel(logging.WARNING) или подними общий уровень до WARNING."
+  },
+  {
+   "id": "python-debug-logging",
+   "level": "P2",
+   "title": "logging.DEBUG в рабочем коде бота или сервиса: библиотеки пишут в журнал адреса и тела запросов",
+   "refs": [
+    "SEC-09"
+   ],
+   "globs": [
+    "**/*.py"
+   ],
+   "exclude_globs": [
+    "**/test/**",
+    "**/tests/**",
+    "**/test_*.py",
+    "**/*_test.py",
+    "**/conftest.py",
+    "**/examples/**"
+   ],
+   "regex": "\\blogging\\.basicConfig\\((?:[^()]|\\([^()]*\\))*?\\blevel\\s*=\\s*(?:logging\\.)?[\\\"']?DEBUG\\b(?![\\\"']?\\s+if\\b)|\\b(?:logging\\.getLogger\\(\\s*\\)|logging\\.root)\\.setLevel\\(\\s*(?:logging\\.)?[\\\"']?DEBUG\\b(?![\\\"']?\\s+if\\b)",
+   "near_present": "(?i)\\b(?:aiogram|telebot|requests|aiohttp|urllib3|asyncpg|psycopg\\w*|sqlalchemy|token|api_key|bot_token)\\b",
+   "near_absent": "(?i)\\btelegram\\b|\\bhttpx\\b|api\\.telegram\\.org",
+   "window": "file",
+   "requires_in_file": "logging\\.(?:basicConfig|getLogger|root)",
+   "fix": "Ставь уровень INFO или WARNING, а DEBUG включай переменной окружения на время отладки: на DEBUG urllib3 и requests пишут в журнал путь запроса (в адресе Bot API зашит токен бота), драйверы баз пишут запросы с данными."
+  },
+  {
+   "id": "log-env-dump",
+   "level": "P1",
+   "title": "в лог печатается всё окружение или секретная переменная",
+   "refs": [
+    "SEC-09",
+    "AI-15"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.vue",
+    "**/*.svelte",
+    "**/*.astro",
+    "**/*.py"
+   ],
+   "regex": "\\b(?:console\\.(?:log|info|debug|warn|error|dir|table)|logger\\.\\w+)\\(\\s*(?:JSON\\.stringify\\(\\s*)?process\\.env\\s*[,)]|\\b(?:print|pprint|logging\\.\\w+|logger\\.\\w+|log\\.\\w+)\\(\\s*(?:dict\\(\\s*)?os\\.environ\\s*\\)?\\s*[,)]|\\bconsole\\.\\w+\\([^)\\n]*process\\.env\\.[A-Z0-9_]*(?:KEY|TOKEN|SECRET|PASSWORD|PASS)[A-Z0-9_]*\\b|\\b(?:print|logging\\.\\w+|logger\\.\\w+|log\\.\\w+)\\([^)\\n]*os\\.(?:environ(?:\\.get\\(|\\[)|getenv\\()\\s*[\\\"'][A-Z0-9_]*(?:KEY|TOKEN|SECRET|PASSWORD|PASS)[A-Z0-9_]*[\\\"']",
+   "exclude_regex": "!!\\s*process\\.env|Boolean\\(|\\bbool\\(|\\?\\s*[\\\"'`][^\\\"'`]*[\\\"'`]\\s*:|\\bis not None\\b|\\bin os\\.environ\\b",
+   "requires_in_file": "process\\.env|os\\.environ|os\\.getenv",
+   "fix": "Печать окружения или ключа в лог раскрывает секреты в journald, docker logs и на записи экрана: логируй только наличие переменной (Boolean(process.env.X))."
+  },
+  {
+   "id": "secret-env-fallback",
+   "level": "P1",
+   "title": "секрет по умолчанию: process.env.X || \"...\", os.getenv(\"X\", \"...\")",
+   "refs": [
+    "SEC-23",
+    "SEC-21",
+    "AI-07"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.vue",
+    "**/*.svelte",
+    "**/*.astro",
+    "**/*.py"
+   ],
+   "regex": "(?:process\\.env|import\\.meta\\.env)\\.(?!NEXT_PUBLIC_|VITE_|PUBLIC_|NUXT_PUBLIC_|REACT_APP_|EXPO_PUBLIC_)(?![A-Z0-9_]*_(?:URL|URI|PATH|FILE|NAME|ID|HEADER|ENDPOINT|HOST|PORT|MODE|TYPE|LENGTH|TTL|EXPIRES?\\w*)\\b)[A-Z0-9_]*(?:SECRET|TOKEN|PASSWORD|PASSWD|PASS|API_?KEY|PRIVATE_?KEY|SIGNING_?KEY|ACCESS_?KEY|AUTH_?KEY|SERVICE_?KEY|DATABASE_URL|DB_URL)[A-Z0-9_]*\\s*(?:\\|\\||\\?\\?)\\s*[\\\"'`](?![\\\"'`])(?!https?://|/|\\./)[^\\\"'`\\n]+[\\\"'`]|\\bos\\.(?:getenv|environ\\.get)\\(\\s*[\\\"'](?![A-Z0-9_]*_(?:URL|URI|PATH|FILE|NAME|ID|HEADER|ENDPOINT|HOST|PORT|MODE)\\b)[A-Z0-9_]*(?:SECRET|TOKEN|PASSWORD|PASSWD|PASS|KEY|DATABASE_URL|DB_URL)[A-Z0-9_]*[\\\"']\\s*(?:,\\s*[\\\"'](?!https?://|/)[^\\\"'\\n]+[\\\"']\\s*\\)|\\)\\s+or\\s+[\\\"'](?!https?://|/)[^\\\"'\\n]+[\\\"'])",
+   "requires_in_file": "process\\.env|import\\.meta\\.env|os\\.getenv|os\\.environ",
+   "fix": "Запасное значение секрета работает, когда переменная не задана, и лежит в репозитории: убери его и падай с ошибкой при старте, если секрета нет."
+  },
+  {
+   "id": "secret-env-empty-fallback",
+   "level": "P2",
+   "title": "пустой секрет подписи по умолчанию (?? \"\", getenv(\"X\", \"\"))",
+   "refs": [
+    "PAY-01"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.vue",
+    "**/*.svelte",
+    "**/*.astro",
+    "**/*.py"
+   ],
+   "regex": "(?:process\\.env|import\\.meta\\.env)\\.[A-Z0-9_]*(?:SECRET|SIGNING|HMAC|WEBHOOK)[A-Z0-9_]*\\s*(?:\\|\\||\\?\\?)\\s*(?:\\\"\\\"|''|``)|\\bos\\.(?:getenv|environ\\.get)\\(\\s*[\\\"'][A-Z0-9_]*(?:SECRET|SIGNING|HMAC|WEBHOOK)[A-Z0-9_]*[\\\"']\\s*,\\s*(?:\\\"\\\"|'')\\s*\\)",
+   "requires_in_file": "process\\.env|import\\.meta\\.env|os\\.getenv|os\\.environ",
+   "fix": "Без переменной HMAC и подпись считаются от пустого ключа, и подделать их может любой: проверяй при старте, что секрет задан и не пустой."
+  },
+  {
+   "id": "public-env-admin-path",
+   "level": "P2",
+   "title": "адрес админки или список админов в публичной переменной",
+   "refs": [
+    "AUTH-13",
+    "AUTH-03",
+    "BR-13"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.vue",
+    "**/*.svelte",
+    "**/*.astro",
+    "**/*.html",
+    "**/*.htm",
+    "**/.env",
+    "**/.env.*",
+    "**/*.env"
+   ],
+   "regex": "\\b(?:NEXT_PUBLIC|VITE|PUBLIC|REACT_APP|EXPO_PUBLIC|NUXT_PUBLIC)_[A-Z0-9_]*ADMIN_?(?:PATH|URL|ROUTE|SLUG|PREFIX|PAGE|DIR|EMAILS?|IDS?|LOGIN|USERS?)\\b",
+   "fix": "Адрес админки или id админов с публичным префиксом попадают в JS браузера: убери префикс и проверяй доступ на сервере по сессии, а не по секретному адресу."
+  },
+  {
+   "id": "shell-echo-secret",
+   "level": "P2",
+   "title": "скрипт печатает секрет в терминал",
+   "refs": [
+    "SEC-14"
+   ],
+   "globs": [
+    "**/*.sh",
+    "**/*.bash",
+    "**/*.zsh",
+    "**/*.ps1",
+    "**/Makefile",
+    "**/Procfile",
+    "**/Dockerfile",
+    "**/Dockerfile.*",
+    "**/*.dockerfile",
+    "**/Containerfile"
+   ],
+   "regex": "(?i)^\\s*(?:RUN\\s+)?(?:echo|printf)\\b[^\\n]*\\$\\{?[A-Z0-9_]*(?:TOKEN|SECRET|PASSWORD|PASSWD|API_?KEY|PRIVATE_?KEY)[A-Z0-9_]*\\}?|^\\s*printenv\\s*$",
+   "exclude_regex": ">>?\\s*[\\\"']?[~\\w./$-]|\\|\\s*(?:docker\\s+login|ssh-add|base64|gpg|tee\\s|sudo\\s+tee|[\\w-]+\\s+[^\\n]*--password-stdin)|:0:\\d|\\$\\{#",
+   "requires_in_file": "echo|printf|printenv|ECHO",
+   "fix": "Секрет остаётся в логах CI, истории терминала и на записи экрана: печатай только факт наличия ([ -n \"$TOKEN\" ] && echo ok) или первые 4 символа."
+  },
+  {
+   "id": "telegram-webhook-no-secret",
+   "level": "P1",
+   "title": "setWebhook без secret_token",
+   "refs": [
+    "AUTH-21",
+    "AI-06",
+    "PAY-06"
+   ],
+   "globs": [
+    "**/*.py",
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.sh",
+    "**/*.bash",
+    "**/*.zsh",
+    "**/*.ps1",
+    "**/Makefile",
+    "**/Procfile"
+   ],
+   "regex": "\\bset_webhook\\((?!(?:[^()]|\\([^()]*\\))*\\bsecret_token\\b)|\\bsetWebhook\\((?!(?:[^()]|\\([^()]*\\))*\\bsecret_?[Tt]oken\\b)|\\brun_webhook\\((?!(?:[^()]|\\([^()]*\\))*\\bsecret_token\\b)|api\\.telegram\\.org/bot[^\\s\\\"'`]*/setWebhook\\?(?![^\\s\\\"'`]*secret_token)",
+   "near_absent": "(?i)X-Telegram-Bot-Api-Secret-Token",
+   "window": "file",
+   "requires_in_file": "set_webhook|setWebhook|run_webhook",
+   "fix": "Вебхук без secret_token принимает поддельные апдейты от любого, кто узнал адрес: передай secret_token в setWebhook и сверяй заголовок X-Telegram-Bot-Api-Secret-Token в обработчике."
+  },
+  {
+   "id": "bot-admin-command-no-check",
+   "level": "P1",
+   "title": "админская команда бота без фильтра по id админа",
+   "refs": [
+    "AI-04",
+    "AUTH-22"
+   ],
+   "globs": [
+    "**/*.py"
+   ],
+   "regex": "@\\w+\\.message\\(\\s*Command\\(\\s*(?:commands\\s*=\\s*)?\\[?\\s*[\\\"'](?:admin|ban|unban|mute|broadcast|stats|export|backup|dump|reload|restart|sql|exec|eval|refund|grant|users|sendall|mailing|rassylka)\\w*[\\\"']\\s*\\]?\\s*\\)\\s*\\)|\\bCommandHandler\\(\\s*[\\\"'](?:admin|ban|unban|mute|broadcast|stats|export|backup|dump|reload|restart|sql|exec|eval|refund|grant|users|sendall|mailing|rassylka)\\w*[\\\"']\\s*,\\s*\\w+\\s*\\)",
+   "near_absent": "(?i)\\.message\\.filter\\(|\\bIsAdmin\\b|admin_?ids|is_?admin\\(|F\\.from_user\\.id\\.in_|from_user\\.id\\s*(?:==|!=|in\\b|not\\s+in\\b)|effective_user\\.id\\s*(?:==|!=|in\\b|not\\s+in\\b)|filters\\.(?:User|Chat)\\(|user_id\\s*(?:==|!=|in\\b|not\\s+in\\b)\\s*(?:ADMIN|OWNER|config\\.|settings\\.)",
+   "window": "file",
+   "requires_in_file": "Command\\(|CommandHandler\\(",
+   "fix": "Админская команда доступна всем, кто её напишет: добавь фильтр по id админа (F.from_user.id.in_(ADMIN_IDS), filters.User(...)) на команду или на весь роутер, и на callback_query тоже."
+  },
+  {
+   "id": "timing-unsafe-compare",
+   "level": "P2",
+   "title": "подпись, HMAC или код сравнивается через == вместо сравнения за постоянное время",
+   "refs": [
+    "AUTH-08",
+    "AUTH-09",
+    "PAY-01"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.py"
+   ],
+   "regex": "\\b(?:[Ss]ignature\\w*|SIGNATURE\\w*|sig|SIG|[Hh]mac\\w*|HMAC\\w*|[Dd]igest|DIGEST|[Oo]tp\\w*|OTP\\w*|(?:expected|computed|calculated|received|provided|Expected|Computed|Calculated|Received|Provided|EXPECTED|COMPUTED)_?(?:[Ss]ig\\w*|SIG\\w*|[Hh]ash|HASH|[Hh]mac|HMAC|[Dd]igest|DIGEST|[Mm]ac|MAC|[Oo]tp|OTP|[Cc]ode|CODE))(?:\\.\\w+\\(\\))*\\s*(?:===?|!==?)\\s*(?!(?:undefined|null|None|true|false|True|False|NaN)\\b)(?![rbufRBUF]{1,2}[\\\"'])[A-Za-z_$(]|(?:===?|!==?)\\s*(?:expected|computed|calculated)(?:_?(?:[Ss]ig\\w*|SIG\\w*|[Hh]ash|HASH|[Hh]mac|HMAC|[Dd]igest|DIGEST|[Mm]ac|MAC|[Oo]tp|OTP|[Cc]ode|CODE))?\\b(?!\\s*[.(\\[])|\\bcode\\s*(?:===?|!==?)\\s*(?:[\\w$]+\\.)*(?:stored|saved|expected|db|record|row|entry|otp|sent|real|correct|valid)\\w*|\\b(?:stored|saved|expected|sent|db|record|row)(?:_?code|\\.code|Code)\\s*(?:===?|!==?)\\s*[A-Za-z_$]",
+   "exclude_regex": "timingSafeEqual|compare_digest|\\.length\\b|typeof\\b|\\blen\\(",
+   "requires_in_file": "[=!]=",
+   "fix": "Подпись, HMAC или код сравнивается обычным ==: время ответа выдаёт совпавшие символы. Сравнивай через crypto.timingSafeEqual (Node) или hmac.compare_digest (Python), для кода входа ещё нужен лимит попыток."
+  },
+  {
+   "id": "ratelimit-spoofable-ip",
+   "level": "P2",
+   "title": "лимит по X-Forwarded-For или X-Real-IP из запроса",
+   "refs": [
+    "AUTH-27",
+    "ABU-03",
+    "INF-21"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.py"
+   ],
+   "regex": "(?i)(?:headers(?:\\(\\))?(?:\\.get\\(\\s*|\\[\\s*)|META(?:\\.get\\(\\s*|\\[\\s*))[\\\"'](?:x-forwarded-for|x-real-ip|HTTP_X_FORWARDED_FOR|HTTP_X_REAL_IP|cf-connecting-ip|true-client-ip|x-client-ip)[\\\"']",
+   "near_present": "(?i)rate.?limit|limiter|throttl|attempts?\\b|too many|\\b429\\b|bucket|brute|lockout|\\bban\\b",
+   "window": 8,
+   "requires_in_file": "[Xx]-[Ff]orwarded-[Ff]or|X-FORWARDED-FOR|[Xx]-[Rr]eal-[Ii][Pp]|X-REAL-IP|HTTP_X_FORWARDED_FOR|HTTP_X_REAL_IP|[Cc]f-[Cc]onnecting-[Ii][Pp]|CF-CONNECTING-IP|[Tt]rue-[Cc]lient-[Ii][Pp]|[Xx]-[Cc]lient-[Ii][Pp]",
+   "fix": "X-Forwarded-For и X-Real-IP присылает клиент: ключ лимита меняется сменой заголовка. За Caddy бери адрес, который выставил прокси (последний элемент X-Forwarded-For или header_up X-Real-IP {remote_host})."
+  },
+  {
+   "id": "auth-user-enumeration",
+   "level": "P2",
+   "title": "на входе разный ответ для несуществующего пользователя",
+   "refs": [
+    "AUTH-10",
+    "ABU-05"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.py"
+   ],
+   "exclude_globs": [
+    "**/*.test.*",
+    "**/*.spec.*",
+    "**/test/**",
+    "**/tests/**",
+    "**/__tests__/**",
+    "**/fixtures/**",
+    "**/e2e/**",
+    "**/cypress/**",
+    "**/test_*.py",
+    "**/*_test.py",
+    "**/conftest.py"
+   ],
+   "regex": "(?i)(?:пользовател\\w*|аккаунт\\w*|учётн\\w*\\s+запис\\w*|почт\\w*|e-?mail|user|account)\\s+(?:с\\s+так\\w+\\s+\\w+\\s+)?(?:не\\s+найден\\w*|не\\s+существует|not\\s+found|does\\s*n[o']t\\s+exist|is\\s+not\\s+registered|не\\s+зарегистрирован\\w*)",
+   "near_present": "(?i)login|log_in|sign_?in|password|парол|вход|войти|\\botp\\b|send_?code|sendCode|magic",
+   "window": 8,
+   "requires_in_file": "[Нн]е\\s+(?:найден|существует|зарегистрирован)|НЕ\\s+(?:НАЙДЕН|СУЩЕСТВУЕТ)|[Nn]ot\\s+(?:[Ff]ound|[Rr]egistered)|NOT\\s+(?:FOUND|REGISTERED)|[Dd]oes\\s*n[o']t\\s+[Ee]xist|DOES\\s*N[O']T\\s+EXIST",
+   "fix": "Разный ответ для существующей и несуществующей почты позволяет проверить, кто зарегистрирован: на входе и восстановлении отвечай одинаково («если адрес зарегистрирован, мы отправили код»)."
+  },
+  {
+   "id": "cookie-secure-false",
+   "level": "P2",
+   "title": "cookie сессии с secure: false",
+   "refs": [
+    "AUTH-14",
+    "BR-14"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.py"
+   ],
+   "regex": "\\bsecure\\s*:\\s*false\\b|\\bset_cookie\\((?:[^()]|\\([^()]*\\))*\\bsecure\\s*=\\s*False|\\b(?:SESSION|CSRF)_COOKIE_SECURE\\s*=\\s*False\\b",
+   "near_absent": "(?i)createTransport|\\bsmtp\\b|nodemailer|\\bport\\s*:\\s*\\d",
+   "near_present": "(?i)cookie|session|samesite|httponly|max_?age",
+   "window": 3,
+   "fix": "Cookie без secure уходит и по http, где её перехватывают: ставь secure: true (браузеры разрешают secure-cookie и на http://localhost)."
+  },
+  {
+   "id": "upload-into-public-dir",
+   "level": "P2",
+   "title": "загруженный файл пишется в папку, которую отдаёт сервер (public/)",
+   "refs": [
+    "INJ-17",
+    "BR-09"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts"
+   ],
+   "regex": "\\b(?:writeFile|writeFileSync|createWriteStream)\\s*\\([^\\n;]*(?:[\\\"'`/]public/|[\\\"']public[\\\"'])",
+   "near_present": "(?i)upload|formData|arrayBuffer\\(|multer|req\\.file|\\bfile\\.name\\b|\\.get\\(\\s*[\\\"']file",
+   "window": 5,
+   "fix": "Загрузка в public/ отдаётся с твоего домена: .html или .svg с кодом станет XSS. Храни загрузки вне веб-корня и отдавай через обработчик с Content-Disposition: attachment."
+  },
+  {
+   "id": "password-fast-hash",
+   "level": "P1",
+   "title": "пароль хэшируется быстрым SHA-2 (sha256, sha512)",
+   "refs": [
+    "AUTH-11",
+    "AI-07"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.py"
+   ],
+   "regex": "(?i)createHash\\(\\s*[\\\"']sha(?:224|256|384|512)[\\\"']\\s*\\)\\s*\\.update\\(\\s*[^)\\n]*passw|hashlib\\.sha(?:224|256|384|512)\\(\\s*[^)\\n]*passw|\\bsha(?:256|512)\\(\\s*[^)\\n]*passw",
+   "requires_in_file": "sha(?:224|256|384|512)",
+   "fix": "Быстрый SHA-2 перебирается миллиардами паролей в секунду: используй argon2id, scrypt или bcrypt с солью."
+  },
+  {
+   "id": "totp-wide-window",
+   "level": "P2",
+   "title": "окно TOTP шире одного шага",
+   "refs": [
+    "AUTH-12",
+    "ABU-01"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.py"
+   ],
+   "regex": "\\bvalid_window\\s*=\\s*(?:[2-9]|\\d{2,})\\b|\\b(?:authenticator|totp|hotp)\\.options\\s*=\\s*\\{[^}]*\\bwindow\\s*:\\s*(?:[2-9]|\\d{2,}|\\[)|\\bspeakeasy\\.totp\\.verify\\(\\s*\\{[^}]*\\bwindow\\s*:\\s*(?:[2-9]|\\d{2,})",
+   "fix": "Широкое окно принимает больше кодов и упрощает подбор: оставь valid_window=1 (window: 1), запоминай последний принятый шаг и ограничь число попыток."
+  },
+  {
+   "id": "weak-token-source",
+   "level": "P2",
+   "title": "токен из uuid1, Date.now() или короче 16 байт",
+   "refs": [
+    "AUTH-23",
+    "PRIV-15",
+    "PAY-08"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.py"
+   ],
+   "regex": "\\b(?:randomBytes|token_bytes|token_hex|token_urlsafe)\\(\\s*(?:[1-9]|1[0-5])\\s*\\)|\\buuid\\.uuid1\\(\\)|\\buuidv1\\(\\)|(?i:(?:token|secret|otp|slug|invite|reset)\\w*)\\s*[:=]\\s*(?:String\\()?Date\\.now\\(\\)",
+   "near_absent": "(?i)\\biv\\b|nonce|createCipheriv|\\baes\\b|\\bgcm\\b|\\bsalt\\b",
+   "window": 1,
+   "requires_in_file": "randomBytes|token_bytes|token_hex|token_urlsafe|uuid\\.uuid1|uuidv1|Date\\.now\\(",
+   "fix": "Токен из uuid1, Date.now() или короче 16 байт подбирается: бери crypto.randomBytes(32).toString(\"base64url\") или secrets.token_urlsafe(32)."
+  },
+  {
+   "id": "auth-bypass-flag",
+   "level": "P2",
+   "title": "флаг обхода авторизации, CSRF, капчи или подписи",
+   "refs": [
+    "AI-04"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.vue",
+    "**/*.svelte",
+    "**/*.astro",
+    "**/*.py"
+   ],
+   "exclude_globs": [
+    "**/*.test.*",
+    "**/*.spec.*",
+    "**/test/**",
+    "**/tests/**",
+    "**/__tests__/**",
+    "**/fixtures/**",
+    "**/e2e/**",
+    "**/cypress/**",
+    "**/test_*.py",
+    "**/*_test.py",
+    "**/conftest.py"
+   ],
+   "regex": "(?i)\\b(?:skip|bypass|disable|no)[_-]?(?:auth|login|csrf|captcha|signature_?check|verify_?signature|rate_?limit)\\b\\s*[:=]\\s*(?:true\\b|1\\b|[\\\"'](?:1|true)[\\\"'])|\\bprocess\\.env\\.(?:SKIP|BYPASS|DISABLE|NO)_(?:AUTH|LOGIN|CSRF|CAPTCHA|SIGNATURE|RATE_?LIMIT)\\b|\\bos\\.(?:getenv|environ\\.get)\\(\\s*[\\\"'](?:SKIP|BYPASS|DISABLE|NO)_(?:AUTH|LOGIN|CSRF|CAPTCHA|SIGNATURE|RATE_?LIMIT)",
+   "requires_in_file": "(?:skip|Skip|SKIP|bypass|Bypass|BYPASS|disable|Disable|DISABLE|no|No|NO)[_-]?(?:auth|Auth|AUTH|login|Login|LOGIN|csrf|Csrf|CSRF|captcha|Captcha|CAPTCHA|signature|Signature|SIGNATURE|verify|Verify|VERIFY|rate|Rate|RATE)",
+   "fix": "Если флаг включится на проде (переменная окружения, забытая правка), защита пропадает: убери его, а для тестов используй тестовые учётки."
+  },
+  {
+   "id": "mass-assignment",
+   "level": "P2",
+   "title": "весь объект из запроса уходит в базу (mass assignment)",
+   "refs": [
+    "AUTH-07"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.py"
+   ],
+   "regex": "\\b(?:create|update|upsert|insert|createMany|updateMany)\\(\\s*\\{(?:[^{}\\n]|\\{[^{}\\n]*\\})*?\\bdata\\s*:\\s*(?:Object\\.fromEntries\\(\\s*(?:await\\s+)?\\w*(?:formData|form)\\w*|await\\s+req(?:uest)?\\.json\\(\\)|req\\.body|request\\.body)\\s*[,})]|\\.(?:update|create|insert|filter_by|update_or_create|get_or_create)\\(\\s*\\*\\*(?:request\\.(?:json|form|data|POST|args)\\b|await\\s+request\\.json\\(\\)|request\\.get_json\\(\\))",
+   "requires_in_file": "data\\s*:|\\*\\*\\s*(?:request|await)",
+   "fix": "Пользователь допишет в запрос role, isAdmin или price: разбери тело схемой (zod, pydantic) и передавай в базу только разрешённые поля."
+  },
+  {
+   "id": "role-from-client",
+   "level": "P2",
+   "title": "роль или права берутся из запроса",
+   "refs": [
+    "AI-05"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.py"
+   ],
+   "regex": "(?i)\\b(?:role|is_?admin|permissions?|is_?staff|is_?superuser)\\s*[:=]\\s*(?:formData\\.get\\(|body\\.|req\\.body\\b|request\\.(?:json|form|body)|searchParams\\.get\\(|data\\[[\\\"'](?:role|is_?admin))",
+   "requires_in_file": "[Rr]ole|ROLE|[Aa]dmin|ADMIN|[Pp]ermission|PERMISSION|[Ss]taff|STAFF|[Ss]uperuser|SUPERUSER",
+   "fix": "Любой назначит себе admin: роль ставит только сервер по данным своей базы, при регистрации всегда минимальная."
+  },
+  {
+   "id": "path-prefix-check",
+   "level": "P2",
+   "title": "проверка пути через startsWith без разделителя",
+   "refs": [
+    "AI-08",
+    "INJ-15"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.py"
+   ],
+   "regex": "\\.startsWith\\(\\s*(?:path\\.(?:resolve|join)\\((?:[^()\\n]|\\([^()\\n]*\\))*\\)|[\\w$.]*(?:BASE|ROOT|UPLOAD|STORAGE|MEDIA|PUBLIC|STATIC)_?(?:DIR|PATH|FOLDER|ROOT)\\w*|[\\w$.]*(?:base|root|upload|storage|media|public|static)(?:Dir|Path|Folder|Root|_dir|_path|_root)\\w*)\\s*\\)|\\.startswith\\(\\s*(?:str\\(\\s*)?[\\w.]*(?:base|root|upload|storage|media|static)\\w*(?:\\s*\\))?\\s*\\)",
+   "exclude_regex": "path\\.sep|os\\.sep|\\+\\s*[\\\"'`/\\\\]|is_relative_to|relative_to",
+   "requires_in_file": "startsWith|startswith",
+   "fix": "/srv/uploads-evil проходит проверку startsWith(\"/srv/uploads\"): сравнивай с base + path.sep (os.sep) или используй path.relative и Path.is_relative_to."
+  },
+  {
+   "id": "ssti-template-from-input",
+   "level": "P0",
+   "title": "render_template_string, from_string или Template из f-строки, склейки или запроса",
+   "refs": [
+    "INJ-24"
+   ],
+   "globs": [
+    "**/*.py"
+   ],
+   "regex": "(?:\\brender_template_string|\\.from_string|(?<![\\w.])(?:jinja2\\.)?Template)\\(\\s*(?:f[\\\"']|request\\.|(?:[\\\"'][^\\\"'\\n]*[\\\"']|[A-Za-z_][\\w.]*)\\s*(?:%|\\+|\\.format\\())",
+   "exclude_regex": "\\bstring\\.Template\\(",
+   "near_absent": "^\\s*from\\s+string\\s+import\\s+[^\\n]*\\bTemplate\\b",
+   "window": "file",
+   "requires_in_file": "jinja2|flask|mako|django\\.template|render_template_string|from_string",
+   "fix": "Строка из запроса или f-строка как шаблон Jinja2 даёт выполнение кода на сервере: рендери постоянный шаблон и передавай данные переменными (render_template(\"x.html\", name=name))."
+  },
+  {
+   "id": "ssti-template-variable",
+   "level": "P2",
+   "title": "шаблон Jinja2 берётся из переменной (проверь, не из базы ли или запроса)",
+   "refs": [
+    "INJ-24"
+   ],
+   "globs": [
+    "**/*.py"
+   ],
+   "regex": "(?:\\brender_template_string|\\.from_string)\\(\\s*(?!request\\.)(?![A-Z][A-Z0-9_]*\\s*[,)])[A-Za-z_][\\w.\\[\\]\\\"']*\\s*[,)]",
+   "requires_in_file": "jinja2|flask|render_template_string",
+   "fix": "Если текст шаблона может прийти от пользователя или из базы, это SSTI: держи шаблоны в файлах, а пользовательский текст передавай как данные."
+  },
+  {
+   "id": "archive-extractall-no-filter",
+   "level": "P1",
+   "title": "tarfile.extractall без filter (zip slip, запись вне папки)",
+   "refs": [
+    "INJ-16"
+   ],
+   "globs": [
+    "**/*.py"
+   ],
+   "regex": "\\.extractall\\((?!(?:[^()]|\\([^()]*\\))*\\bfilter\\s*=)",
+   "exclude_regex": "(?i)\\b\\w*zip\\w*\\.extractall\\(|\\bzf\\.extractall\\(|\\bz\\.extractall\\(",
+   "requires_in_file": "\\btarfile\\b",
+   "fix": "tarfile.extractall без filter пропускает ../ и симлинки из архива: передай filter=\"data\" (Python 3.12+) или проверяй путь каждого члена архива."
+  },
+  {
+   "id": "aiohttp-static-follow-symlinks",
+   "level": "P1",
+   "title": "aiohttp static с follow_symlinks=True",
+   "refs": [
+    "INJ-15"
+   ],
+   "globs": [
+    "**/*.py"
+   ],
+   "regex": "\\b(?:add_static|web\\.static)\\((?:[^()]|\\([^()]*\\))*\\bfollow_symlinks\\s*=\\s*True",
+   "fix": "Статика с follow_symlinks отдаёт файлы вне папки (CVE-2024-23334 в старых aiohttp): убери флаг или раздавай статику через Caddy."
+  },
+  {
+   "id": "next-image-local-ip",
+   "level": "P1",
+   "title": "оптимизатор картинок Next.js ходит на локальные адреса (dangerouslyAllowLocalIP)",
+   "refs": [
+    "INJ-14",
+    "INJ-06"
+   ],
+   "globs": [
+    "**/next.config.*"
+   ],
+   "regex": "\\bdangerouslyAllowLocalIP\\s*:\\s*true\\b",
+   "fix": "Оптимизатор картинок идёт на 127.0.0.1 и внутренние адреса (SSRF): убери dangerouslyAllowLocalIP."
+  },
+  {
+   "id": "next-image-svg-allowed",
+   "level": "P2",
+   "title": "dangerouslyAllowSVG без CSP и attachment",
+   "refs": [
+    "INJ-06",
+    "DOS-02"
+   ],
+   "globs": [
+    "**/next.config.*"
+   ],
+   "regex": "\\bdangerouslyAllowSVG\\s*:\\s*true\\b",
+   "near_absent": "contentSecurityPolicy\\s*:[^\\n]*script-src\\s+'none'",
+   "window": "file",
+   "fix": "SVG со скриптом с разрешённого хоста выполнится на твоём домене: убери dangerouslyAllowSVG или добавь contentDispositionType: \"attachment\" и contentSecurityPolicy \"default-src 'self'; script-src 'none'; sandbox;\"."
+  },
+  {
+   "id": "next-rewrite-dynamic-host",
+   "level": "P1",
+   "title": "хост в destination рерайта берётся из параметра пути",
+   "refs": [
+    "INJ-19"
+   ],
+   "globs": [
+    "**/next.config.*"
+   ],
+   "regex": "\\bdestination\\s*:\\s*[\\\"'`]https?://:[A-Za-z_]\\w*",
+   "fix": "Через такой рерайт сервер ходит на любой сайт (SSRF, открытый прокси): пиши хост константой."
+  },
+  {
+   "id": "prototype-pollution-merge",
+   "level": "P2",
+   "title": "глубокое слияние объекта из запроса (prototype pollution)",
+   "refs": [
+    "INJ-20"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts"
+   ],
+   "regex": "(?:\\b_\\.(?:merge|mergeWith|defaultsDeep|set|setWith|zipObjectDeep)|\\b(?:deepMerge|mergeDeep|deepExtend|deepAssign|defaultsDeep)|\\$\\.extend)\\((?:[^()\\n]|\\([^()\\n]*\\))*?(?:\\breq\\.body|\\breq\\.query|\\brequest\\.body|await\\s+req(?:uest)?\\.json\\(\\)|JSON\\.parse\\()",
+   "fix": "Ключи __proto__ и constructor из запроса меняют все объекты процесса: проверь данные схемой (zod) и сливай только разрешённые поля."
+  },
+  {
+   "id": "regexp-from-input",
+   "level": "P2",
+   "title": "регулярное выражение из пользовательской строки (ReDoS)",
+   "refs": [
+    "INJ-21",
+    "DOS-03"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.py"
+   ],
+   "regex": "\\bnew\\s+RegExp\\(\\s*(?:req\\.(?:query|body|params)|request\\.|body\\.|query\\.|searchParams\\.get\\(|params\\.|input\\b|formData\\.get\\()|\\bre\\.(?:compile|match|search|fullmatch|findall|finditer|sub|split)\\(\\s*(?:request\\.|message\\.text|query\\b|user_\\w+|data\\[)",
+   "exclude_regex": "escapeRegExp|escape_?regex|re\\.escape\\(|escapeStringRegexp|_\\.escapeRegExp",
+   "requires_in_file": "RegExp|re\\.",
+   "fix": "Одна строка вешает процесс (ReDoS) и позволяет искать по любому шаблону: экранируй ввод (re.escape, escape-string-regexp) или ищи обычным includes / in."
+  },
+  {
+   "id": "vm-run-code",
+   "level": "P1",
+   "title": "исполнение строки через vm или vm2",
+   "refs": [
+    "INJ-23"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts"
+   ],
+   "regex": "\\bvm\\.(?:runInNewContext|runInThisContext|runInContext|compileFunction)\\(|\\bnew\\s+vm\\.Script\\(|require\\(\\s*[\\\"']vm2[\\\"']\\s*\\)|\\bfrom\\s+[\\\"']vm2[\\\"']",
+   "fix": "Модуль vm не песочница, а vm2 заброшен с RCE-уязвимостями: не исполняй код пользователя или вынеси его в отдельный процесс или контейнер без доступа к секретам."
+  },
+  {
+   "id": "csv-export-formula",
+   "level": "INFO",
+   "title": "экспорт CSV без нейтрализации формул (= + - @)",
+   "refs": [
+    "INJ-25"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.py"
+   ],
+   "regex": "(?i)(?:content-type|\\btype)[\\\"']?\\s*[:,=]\\s*[\\\"']text/csv\\b|\\bcsv\\.(?:writer|DictWriter)\\(",
+   "near_absent": "(?i)formula|csv_?(?:escape|safe|sanitiz)|(?:escape|sanitiz|neutraliz)\\w*_?csv|[\\\"']=[\\\"']\\s*,\\s*[\\\"']\\+[\\\"']|\\[=\\+\\\\?-@|\\[=@\\+-",
+   "window": "file",
+   "requires_in_file": "text/csv|csv\\.",
+   "fix": "Ячейки, которые начинаются с = + - @, Excel выполняет как формулы: при экспорте данных пользователей ставь перед ними апостроф."
+  },
+  {
+   "id": "llm-output-exec",
+   "level": "P1",
+   "title": "ответ модели исполняется как код, SQL или команда",
+   "refs": [
+    "INJ-30",
+    "AI-24",
+    "AI-23"
+   ],
+   "globs": [
+    "**/*.py",
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts"
+   ],
+   "regex": "(?i)\\b(?:eval|exec|os\\.system|os\\.popen|subprocess\\.\\w+|(?:cursor|cur|conn|connection|db)\\.(?:execute|executescript)|execSync|child_process\\.exec)\\(\\s*(?:f[\\\"'][^\\\"'\\n]*\\{\\s*)?(?:llm_\\w+|completion\\w*|model_output\\w*|generated_(?:sql|code|command|query)\\w*|ai_(?:sql|code|command|query)\\w*|tool_(?:input|args|arguments)\\w*|response\\.choices|resp(?:onse)?\\.content\\[)",
+   "requires_in_file": "completion|Completion|llm_|LLM_|model_output|generated_|ai_|AI_|tool_input|tool_args|tool_arguments|response\\.choices|\\.content\\[",
+   "fix": "Prompt injection в любом тексте даёт выполнение на сервере: разбирай ответ в структуру, сверяй со списком разрешённых действий и параметризуй SQL."
+  },
+  {
+   "id": "llm-dangerous-tool",
+   "level": "P2",
+   "title": "модели дан инструмент с опасным действием (shell, SQL, удаление, запись файлов, платежи)",
+   "refs": [
+    "AI-23",
+    "AUTH-25"
+   ],
+   "globs": [
+    "**/*.py",
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts"
+   ],
+   "regex": "(?i)\\bname[\\\"']?\\s*[:=]\\s*[\\\"'](?:run_?shell|run_?command|exec(?:ute)?_?(?:command|shell|sql|code|python|query)|shell|bash|terminal|run_?sql|raw_?sql|delete_?(?:files?|users?|records?|rows?|data|all)|drop_?(?:table|database|db|schema)|send_?(?:money|payment)|transfer_?(?:money|funds)|write_?file)[\\\"']|@(?:tool|function_tool|mcp\\.tool)\\b[^\\n]*\\n\\s*(?:async\\s+)?def\\s+(?:run_?shell|run_?command|exec\\w*|shell|bash|run_?sql|raw_?sql|delete_(?:files?|users?|records?|rows?|data|all)|drop_\\w+|write_?file)\\b",
+   "requires_in_file": "anthropic|Anthropic|openai|OpenAI|tool_use|input_schema|function_call|mcp|MCP|langchain|LangChain|@tool|function_tool",
+   "fix": "Одна prompt-injection запускает этот инструмент: сузь параметры, добавь подтверждение человеком и отдельного пользователя БД или ОС только с нужными правами."
+  },
+  {
+   "id": "vector-search-no-owner-filter",
+   "level": "P2",
+   "title": "векторный поиск без фильтра по владельцу",
+   "refs": [
+    "AI-28",
+    "PRIV-24"
+   ],
+   "globs": [
+    "**/*.py",
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.sql"
+   ],
+   "regex": "(?i)\\bORDER\\s+BY\\s+[\\w.]*embedding\\w*\\s*(?:<=>|<->|<#>)",
+   "near_absent": "(?i)\\b(?:user_id|owner_id|tenant_id|account_id|chat_id|author_id)\\b",
+   "window": 6,
+   "requires_in_file": "<=>|<->|<#>",
+   "fix": "В ответ модели попадут чужие заметки и переписка: добавь WHERE user_id = $1 в тот же запрос."
+  },
+  {
+   "id": "ml-trust-remote-code",
+   "level": "P2",
+   "title": "trust_remote_code=True (код из репозитория модели)",
+   "refs": [
+    "AI-29"
+   ],
+   "globs": [
+    "**/*.py"
+   ],
+   "regex": "\\btrust_remote_code\\s*=\\s*True\\b",
+   "fix": "trust_remote_code=True запускает Python-код из репозитория модели: включай только для проверенных моделей с закреплённой ревизией (revision=\"<sha>\")."
+  },
+  {
+   "id": "ml-pickle-model-load",
+   "level": "P2",
+   "title": "torch.load без weights_only=True, joblib.load, np.load(allow_pickle=True)",
+   "refs": [
+    "AI-29",
+    "INJ-22"
+   ],
+   "globs": [
+    "**/*.py"
+   ],
+   "regex": "\\btorch\\.load\\((?!(?:[^()]|\\([^()]*\\))*\\bweights_only\\s*=\\s*True)|\\bjoblib\\.load\\(|\\b(?:np|numpy)\\.load\\((?=(?:[^()]|\\([^()]*\\))*\\ballow_pickle\\s*=\\s*True)",
+   "fix": "Эти загрузчики распаковывают pickle, а он выполняет код из файла: грузи веса только из своих файлов, в torch ставь weights_only=True (по умолчанию с версии 2.6), для обмена используй safetensors."
+  },
+  {
+   "id": "sharp-no-pixel-limit",
+   "level": "P1",
+   "title": "sharp без лимита пикселей (limitInputPixels: false, unlimited: true)",
+   "refs": [
+    "INJ-18",
+    "DOS-02",
+    "AI-12"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts"
+   ],
+   "regex": "\\blimitInputPixels\\s*:\\s*(?:false|0|Infinity)\\b|\\bunlimited\\s*:\\s*true\\b",
+   "requires_in_file": "\\bsharp\\b",
+   "fix": "Картинка-бомба (маленький файл, огромное разрешение) съест память VPS: оставь limitInputPixels по умолчанию и проверяй размер и формат до обработки."
+  },
+  {
+   "id": "pillow-no-pixel-limit",
+   "level": "P2",
+   "title": "Pillow без лимита пикселей (MAX_IMAGE_PIXELS = None)",
+   "refs": [
+    "DOS-02"
+   ],
+   "globs": [
+    "**/*.py"
+   ],
+   "regex": "\\bMAX_IMAGE_PIXELS\\s*=\\s*None\\b",
+   "fix": "Без лимита Pillow открывает картинки-бомбы: верни MAX_IMAGE_PIXELS (по умолчанию около 89 млн пикселей) для файлов от пользователей."
+  },
+  {
+   "id": "image-keeps-exif",
+   "level": "P2",
+   "title": "картинка сохраняется с EXIF (GPS, модель телефона)",
+   "refs": [
+    "PRIV-12",
+    "ABU-04"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.py"
+   ],
+   "regex": "\\.(?:keepMetadata|keepExif|withMetadata|withExif|withExifMerge)\\(|\\.save\\([^\\n]*\\bexif\\s*=",
+   "fix": "В фото пользователей остаются GPS-координаты: не вызывай withMetadata и keepExif для загрузок (sharp по умолчанию удаляет метаданные), в Pillow не передавай exif=."
+  },
+  {
+   "id": "unbounded-page-size",
+   "level": "P2",
+   "title": "размер выборки задаёт клиент без верхней границы",
+   "refs": [
+    "DOS-04"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.py"
+   ],
+   "regex": "(?i)\\b(?:limit|per_?page|pageSize|page_size|take)\\s*[:=]\\s*(?:Number|parseInt|int)\\(\\s*(?:searchParams|query|params|req|request)\\b",
+   "near_absent": "Math\\.min\\(|\\bmin\\(|clamp|\\ble\\s*=",
+   "window": 2,
+   "requires_in_file": "[Ll]imit|LIMIT|per_?page|perPage|PerPage|PER_PAGE|[Pp]age_?[Ss]ize|PAGE_SIZE|[Tt]ake|TAKE",
+   "fix": "?limit=1000000 выгрузит всю таблицу и положит сервер: ограничь сверху, например Math.min(Number(limit) || 20, 100)."
+  },
+  {
+   "id": "http-no-timeout",
+   "level": "P2",
+   "title": "HTTP-запрос из Python без таймаута",
+   "refs": [
+    "DOS-05"
+   ],
+   "globs": [
+    "**/*.py"
+   ],
+   "regex": "\\brequests\\.(?:get|post|put|patch|delete|head|request)\\((?:[^()\\n]|\\([^()\\n]*\\))*\\)|\\bhttpx\\.(?:Client|AsyncClient)\\((?:[^()]|\\([^()]*\\))*\\btimeout\\s*=\\s*None",
+   "exclude_regex": "\\btimeout\\s*=\\s*(?!None)|^\\s*>>>",
+   "fix": "Запрос без таймаута висит бесконечно, если сервер не отвечает, и бот замирает: передавай timeout=10 (requests) и не ставь timeout=None в httpx."
+  },
+  {
+   "id": "payment-signature-in-client",
+   "level": "P0",
+   "title": "подпись Robokassa (md5) считается в браузере",
+   "refs": [
+    "PAY-09"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.vue",
+    "**/*.svelte",
+    "**/*.astro",
+    "**/*.html",
+    "**/*.htm"
+   ],
+   "context": "client",
+   "regex": "(?i)createHash\\(\\s*[\\\"']md5[\\\"']|\\bmd5\\s*\\(|CryptoJS\\.MD5\\(|[\\\"'](?:crypto-js(?:/md5)?|js-md5|blueimp-md5|md5)[\\\"']",
+   "requires_in_file": "(?i)robokassa|SignatureValue|MerchantLogin|\\bOutSum\\b|\\bInvId\\b",
+   "fix": "Пароль магазина лежит в JS, и покупатель подпишет любую сумму: считай SignatureValue на сервере, а пароли держи только в серверном окружении."
+  },
+  {
+   "id": "robokassa-test-mode-hardcoded",
+   "level": "P2",
+   "title": "тестовый режим Robokassa зашит в код (IsTest=1)",
+   "refs": [
+    "PAY-09"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.vue",
+    "**/*.svelte",
+    "**/*.astro",
+    "**/*.html",
+    "**/*.htm",
+    "**/*.py"
+   ],
+   "regex": "\\bIsTest\\s*[=:]\\s*[\\\"']?1\\b",
+   "fix": "На проде заказы «оплачиваются» без денег: бери IsTest из окружения и выключай его на проде."
+  },
+  {
+   "id": "price-from-client",
+   "level": "P2",
+   "title": "сумма или цена берётся из запроса",
+   "refs": [
+    "AI-05",
+    "PAY-03"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.vue",
+    "**/*.svelte",
+    "**/*.astro",
+    "**/*.html",
+    "**/*.htm",
+    "**/*.py"
+   ],
+   "regex": "\\b(?:[Pp]rice|PRICE|[Aa]mount|AMOUNT|[Tt]otal|TOTAL|[Oo]ut_?[Ss]um|OUT_?SUM|[Cc]ost|COST|[Dd]iscount|DISCOUNT)(?:_?(?:[Rr]ub|RUB|[Kk]op|KOP|[Cc]ents|CENTS|[Vv]alue|VALUE))?\\s*[:=]\\s*(?:Number\\(|parseInt\\(|parseFloat\\(|\\+)?\\s*(?:(?:formData|form|fd)\\.get\\(|body\\.|req\\.body\\b|request\\.body\\b|searchParams\\.get\\(|input\\.)|(?i:<input\\b(?=[^>]*\\btype\\s*=\\s*[\\\"']hidden[\\\"'])(?=[^>]*\\bname\\s*=\\s*[\\\"'](?:price|amount|sum|total|OutSum|discount)[\\\"']))|\\b(?:amount|price|total|cost)\\s*=\\s*(?:int|float|Decimal)\\(\\s*(?:data|payload|body|form|request\\.\\w+|callback_data|message\\.text)",
+   "near_absent": "SignatureValue",
+   "window": "file",
+   "requires_in_file": "[Pp]rice|PRICE|[Aa]mount|AMOUNT|[Tt]otal|TOTAL|[Oo]ut_?[Ss]um|OUT_?SUM|[Cc]ost|COST|[Dd]iscount|DISCOUNT|hidden",
+   "fix": "Покупатель поставит 1 рубль: бери цену из своей базы по id товара на сервере (для доната с суммой на выбор проверь минимум)."
+  },
+  {
+   "id": "hmac-over-reparsed-json",
+   "level": "P2",
+   "title": "HMAC вебхука считается от заново собранного JSON",
+   "refs": [
+    "PAY-01"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.py"
+   ],
+   "regex": "\\bcreateHmac\\((?:[^()]|\\([^()]*\\))*\\)\\s*\\.update\\(\\s*JSON\\.stringify\\(|\\bhmac\\.new\\([^\\n]*?json\\.dumps\\(",
+   "fix": "Подписано сырое тело, а JSON.stringify и json.dumps меняют порядок и пробелы: подпись то сходится, то нет, и проверку потом выключают. Считай HMAC от сырого тела (await req.text(), await request.body())."
+  },
+  {
+   "id": "payment-status-on-return-page",
+   "level": "P1",
+   "title": "заказ помечается оплаченным на странице возврата покупателя",
+   "refs": [
+    "PAY-02"
+   ],
+   "globs": [
+    "**/*success*/**",
+    "**/*return*/**",
+    "**/*thank*/**",
+    "**/result/**",
+    "**/*success*.*",
+    "**/*thank*.*"
+   ],
+   "regex": "(?i)\\bstatus\\s*(?:=|:)\\s*[\\\"']paid[\\\"']|\\b(?:markPaid|markAsPaid|setOrderPaid|confirmPayment)\\(",
+   "fix": "Страницу возврата откроет кто угодно без оплаты: статус ставь только в обработчике уведомления платёжки (ResultURL, вебхук) после проверки подписи и суммы."
+  },
+  {
+   "id": "payment-confirm-from-client",
+   "level": "P1",
+   "title": "оплата подтверждается из кода в браузере",
+   "refs": [
+    "PAY-02"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.vue",
+    "**/*.svelte",
+    "**/*.astro",
+    "**/*.html",
+    "**/*.htm"
+   ],
+   "context": "client",
+   "regex": "\\b(?:markPaid|markAsPaid|confirmPayment|setOrderPaid|setPaid|completeOrder)\\s*\\(",
+   "fix": "Вызвать это может любой без оплаты: подтверждай оплату только в серверном обработчике уведомления платёжки."
+  },
+  {
+   "id": "payment-update-not-idempotent",
+   "level": "P2",
+   "title": "перевод заказа в paid без условия status = 'pending'",
+   "refs": [
+    "PAY-04"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.py",
+    "**/*.sql"
+   ],
+   "regex": "(?i)\\bUPDATE\\s+[\\\"`]?\\w*orders?\\w*[\\\"`]?\\s+SET\\s+status\\s*=\\s*'paid'[^;\\\"`]*?\\bWHERE\\s+id\\s*=\\s*(?:[?:$@]\\w*|%s|\\$\\{\\s*\\w+\\s*\\})(?!\\w)(?!\\s+AND\\b)",
+   "requires_in_file": "'paid'",
+   "fix": "Повторное уведомление платёжки выдаст товар ещё раз: пиши UPDATE ... WHERE id = ? AND status = 'pending' и выдавай товар, только если изменилась одна строка."
+  },
+  {
+   "id": "sqlite-async-transaction",
+   "level": "P1",
+   "title": "async-функция в транзакции better-sqlite3",
+   "refs": [
+    "PAY-05"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts"
+   ],
+   "regex": "\\.transaction\\(\\s*async\\b",
+   "requires_in_file": "better-sqlite3|bun:sqlite|node:sqlite",
+   "fix": "Транзакция better-sqlite3 синхронная: async-функция коммитится на первом await, и проверка остатка или купона перестаёт быть атомарной. Делай тело транзакции синхронным."
+  },
+  {
+   "id": "card-data-form",
+   "level": "P1",
+   "title": "поля номера карты или CVC на своём сайте",
+   "refs": [
+    "PRIV-20"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.vue",
+    "**/*.svelte",
+    "**/*.astro",
+    "**/*.html",
+    "**/*.htm"
+   ],
+   "regex": "(?i)\\b(?:autocomplete|name|id)\\s*=\\s*\\{?\\s*[\\\"'](?:cc-number|cc-csc|cc-exp(?:-month|-year)?|card_?number|cardnumber|card-number|cvv2?|cvc|card_?cvc)[\\\"']",
+   "requires_in_file": "cc-|[Cc]ard|CARD|cvv|CVV|cvc|CVC",
+   "fix": "Любая XSS или подменённый скрипт уносит номера карт, а сайт попадает под PCI DSS: принимай оплату на странице платёжки (Robokassa, ЮKassa) или в её iframe."
+  },
+  {
+   "id": "card-data-stored",
+   "level": "P1",
+   "title": "колонка для номера карты или CVC в базе",
+   "refs": [
+    "PRIV-20"
+   ],
+   "globs": [
+    "**/*.sql",
+    "**/*.py",
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts"
+   ],
+   "regex": "(?i)\\b(?:card_?number|cvv2?|cvc|card_?cvc)\\b\\s+(?:TEXT|VARCHAR|CHAR|INTEGER|BIGINT|NUMERIC)\\b",
+   "requires_in_file": "[Cc]ard|CARD|cvv|CVV|cvc|CVC",
+   "fix": "Хранить CVC запрещено PCI DSS, а номер карты делает базу мишенью: храни только токен платёжки и последние 4 цифры."
+  },
+  {
+   "id": "log-request-body",
+   "level": "P2",
+   "title": "в лог пишется всё тело запроса",
+   "refs": [
+    "PRIV-20",
+    "MON-03"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.py"
+   ],
+   "regex": "\\bconsole\\.(?:log|info|debug)\\(\\s*(?:[\\\"'`][^\\\"'`\\n]*[\\\"'`]\\s*,\\s*)?(?:req\\.body|request\\.body|await\\s+req(?:uest)?\\.(?:json|text|formData)\\(\\))\\s*[,)]|\\b(?:print|logging\\.(?:info|debug)|logger\\.(?:info|debug))\\(\\s*(?:f?[\\\"'][^\\\"'\\n]*[\\\"']\\s*,\\s*)?(?:request\\.(?:json|form|data|POST)\\b|request\\.get_json\\(\\)|await\\s+request\\.(?:json|body|form)\\(\\))\\s*[,)]",
+   "fix": "Почта, телефон, сумма и подписи оседают в journald: логируй только id заказа и тип события."
+  },
+  {
+   "id": "debug-code-in-response",
+   "level": "P2",
+   "title": "код входа возвращается для отладки (devCode, debugCode)",
+   "refs": [
+    "PRIV-01"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.py"
+   ],
+   "exclude_globs": [
+    "**/*.test.*",
+    "**/*.spec.*",
+    "**/test/**",
+    "**/tests/**",
+    "**/__tests__/**",
+    "**/fixtures/**",
+    "**/e2e/**",
+    "**/cypress/**",
+    "**/test_*.py",
+    "**/*_test.py",
+    "**/conftest.py"
+   ],
+   "regex": "\\b(?:devCode|debugCode|dev_code|debug_code|testCode|DEV_OTP|DEBUG_OTP|devOtp|debugOtp)\\b",
+   "requires_in_file": "[Cc]ode|OTP|Otp",
+   "fix": "Если флаг дойдёт до прода, вход по почте обходится: убери поле или жёстко отключи его вне NODE_ENV=development."
+  },
+  {
+   "id": "stack-trace-in-response",
+   "level": "P2",
+   "title": "стек или трейсбек уходит в ответ пользователю",
+   "refs": [
+    "AI-15",
+    "BR-28"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.py"
+   ],
+   "regex": "\\b(?:json|jsonify|JSONResponse|Response\\.json|NextResponse\\.json|send|reply_text|answer|HTTPException|HttpResponse)\\((?:[^()\\n]|\\([^()\\n]*\\))*?(?:\\.stack\\b|traceback\\.format_exc\\(\\)|format_exception\\()",
+   "requires_in_file": "\\.stack\\b|format_exc|format_exception",
+   "fix": "Пользователь видит пути, версии и куски кода: пиши подробности в лог, а в ответ отдавай общий текст и id ошибки."
+  },
+  {
+   "id": "jwt-long-expiry",
+   "level": "P2",
+   "title": "JWT живёт месяц и дольше",
+   "refs": [
+    "IR-01"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts"
+   ],
+   "regex": "(?i)\\bexpiresIn\\s*:\\s*[\\\"'](?:(?:[3-9]\\d|\\d{3,})\\s*d(?:ays?)?|\\d+\\s*y(?:ears?)?|(?:[5-9]|\\d{2,})\\s*w(?:eeks?)?)[\\\"']",
+   "requires_in_file": "expiresIn|ExpiresIn|EXPIRESIN",
+   "fix": "Украденный токен работает до конца срока, выйти со всех устройств нельзя: короткий access-токен (15 минут) и отзываемая серверная сессия."
+  },
+  {
+   "id": "ratelimit-in-memory",
+   "level": "INFO",
+   "title": "счётчик лимита в памяти процесса (new Map)",
+   "refs": [
+    "ABU-03"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts"
+   ],
+   "regex": "(?i)(?:rate|limit|attempt|throttle|flood)\\w*\\s*=\\s*new\\s+Map\\s*[<(]",
+   "requires_in_file": "Map",
+   "fix": "Счётчик обнуляется при каждом рестарте и деплое: для входа и отправки кодов держи его в SQLite или Redis."
+  },
+  {
+   "id": "mcp-npx-unpinned",
+   "level": "P1",
+   "title": "MCP-сервер через npx -y или uvx без точной версии",
+   "refs": [
+    "SUP-24",
+    "AI-22"
+   ],
+   "globs": [
+    "**/.mcp.json",
+    "**/mcp.json",
+    "**/claude_desktop_config.json",
+    "**/.cursor/mcp.json",
+    "**/.vscode/mcp.json",
+    "**/.claude/settings.json",
+    "**/.claude/settings.local.json"
+   ],
+   "regex": "\\\"args\\\"\\s*:\\s*\\[\\s*\\\"(?:-y|--yes)\\\"\\s*,\\s*\\\"(?P<at>(?:@[\\w.-]+/)?[\\w.-]+(?:@latest)?)\\\"|\\\"command\\\"\\s*:\\s*\\\"uvx\\\"\\s*,\\s*\\\"args\\\"\\s*:\\s*\\[\\s*\\\"[\\w.-]+\\\"",
+   "fix": "Без версии скачивается свежая сборка при каждом запуске, и захват пакета даёт код на твоём компьютере с твоими токенами: закрепи точную версию (pkg@1.2.3, pkg==1.2.3)."
+  },
+  {
+   "id": "pip-dep-from-url",
+   "level": "P2",
+   "title": "Python-пакет ставится из git или по ссылке",
+   "refs": [
+    "SUP-10"
+   ],
+   "globs": [
+    "**/requirements*.txt",
+    "**/requirements/*.txt",
+    "**/constraints*.txt",
+    "**/pyproject.toml",
+    "**/Dockerfile",
+    "**/Dockerfile.*",
+    "**/*.dockerfile",
+    "**/Containerfile",
+    "**/*.sh",
+    "**/*.bash",
+    "**/*.zsh",
+    "**/*.ps1",
+    "**/Makefile",
+    "**/Procfile",
+    "**/.github/workflows/*.yml",
+    "**/.github/workflows/*.yaml"
+   ],
+   "regex": "^\\s*(?:-e\\s+)?(?:git|hg|svn)\\+[a-z]+://|^\\s*(?:-e\\s+)?https?://\\S+\\.(?:zip|tar\\.gz|whl|tgz)\\b|^\\s*[\\\"']?[A-Za-z0-9][\\w.-]*(?:\\[[^\\]]*\\])?\\s*@\\s*(?:git\\+|https?://)|\\b(?:pip3?|uv\\s+pip|python3?\\s+-m\\s+pip)\\s+install\\b[^\\n]*\\s[\\\"']?(?:git\\+|https?://)",
+   "exclude_regex": "@[0-9a-f]{40}\\b|--hash=|#sha256=|--(?:extra-)?index-url|--find-links|\\s-[if]\\s",
+   "fix": "Пакет из git или по ссылке не проходит через PyPI и может смениться под тем же адресом: ставь из PyPI с точной версией или закрепи коммит (@<40 символов SHA>) и хэш."
+  },
+  {
+   "id": "npm-install-in-ci",
+   "level": "P2",
+   "title": "npm install вместо npm ci в Dockerfile или CI",
+   "refs": [
+    "SUP-09"
+   ],
+   "globs": [
+    "**/Dockerfile",
+    "**/Dockerfile.*",
+    "**/*.dockerfile",
+    "**/Containerfile",
+    "**/.github/workflows/*.yml",
+    "**/.github/workflows/*.yaml"
+   ],
+   "regex": "\\bnpm\\s+(?:install|i)\\b(?!\\s+(?:-g|--global)\\b)(?![^\\n]*\\s(?:-g|--global)\\b)",
+   "fix": "npm install может обновить зависимости мимо lock-файла: в сборке и CI ставь через npm ci."
+  },
+  {
+   "id": "cdn-script-no-sri",
+   "level": "P2",
+   "title": "скрипт с публичного CDN без integrity",
+   "refs": [
+    "SUP-11",
+    "BR-22"
+   ],
+   "globs": [
+    "**/*.html",
+    "**/*.htm",
+    "**/*.vue",
+    "**/*.svelte",
+    "**/*.astro",
+    "**/*.jsx",
+    "**/*.tsx"
+   ],
+   "regex": "(?i)<script\\b(?=[^>]*\\bsrc\\s*=\\s*\\{?\\s*[\\\"'](?:https?:)?//(?:unpkg\\.com|cdn\\.jsdelivr\\.net|cdnjs\\.cloudflare\\.com|code\\.jquery\\.com|stackpath\\.bootstrapcdn\\.com|maxcdn\\.bootstrapcdn\\.com|ajax\\.googleapis\\.com))(?![^>]*\\bintegrity\\s*=)[^>]*>",
+   "requires_in_file": "unpkg\\.com|cdn\\.jsdelivr\\.net|cdnjs\\.cloudflare\\.com|code\\.jquery\\.com|bootstrapcdn\\.com|ajax\\.googleapis\\.com",
+   "fix": "Если CDN или пакет подменят, код выполнится на твоём сайте: добавь integrity=\"sha384-...\" и crossorigin=\"anonymous\" или положи файл к себе."
+  },
+  {
+   "id": "cdn-unpinned-version",
+   "level": "P2",
+   "title": "пакет с unpkg или jsDelivr без точной версии",
+   "refs": [
+    "SUP-11",
+    "BR-22",
+    "BR-24"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.vue",
+    "**/*.svelte",
+    "**/*.astro",
+    "**/*.html",
+    "**/*.htm"
+   ],
+   "regex": "(?i)(?:unpkg\\.com|cdn\\.jsdelivr\\.net/npm)/(?:@[\\w.-]+/)?[\\w.-]+(?:@(?:latest|[\\^~]?\\d+(?:\\.\\d+)?))?(?=[/\\\"'?\\s`])",
+   "requires_in_file": "unpkg\\.com|cdn\\.jsdelivr\\.net",
+   "fix": "Без точной версии x.y.z браузер получит новый код при каждом выпуске пакета, включая вредоносный: укажи точную версию и integrity."
+  },
+  {
+   "id": "polyfill-io-script",
+   "level": "P0",
+   "title": "скрипт с polyfill.io или связанных CDN (вредоносные в 2024)",
+   "refs": [
+    "SUP-11",
+    "BR-22"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.vue",
+    "**/*.svelte",
+    "**/*.astro",
+    "**/*.html",
+    "**/*.htm"
+   ],
+   "regex": "(?i)\\b(?:cdn\\.)?polyfill\\.io\\b|\\bbootcdn\\.net\\b|\\bbootcss\\.com\\b|\\bstaticfile\\.(?:org|net)\\b|\\bpolyfill\\.com\\b",
+   "requires_in_file": "polyfill\\.|bootcdn|bootcss|staticfile\\.",
+   "fix": "Эти домены раздавали вредоносный код: убери скрипт (современным браузерам полифилы не нужны) или возьми копию с cdnjs.cloudflare.com."
+  },
+  {
+   "id": "flasher-manifest-remote-path",
+   "level": "P1",
+   "title": "часть прошивки веб-прошивальщика грузится с чужого хоста",
+   "refs": [
+    "SUP-12",
+    "BR-24"
+   ],
+   "globs": [
+    "**/manifest*.json"
+   ],
+   "regex": "\\\"path\\\"\\s*:\\s*\\\"https?://",
+   "requires_in_file": "\\\"chipFamily\\\"|\\\"builds\\\"\\s*:|\\\"parts\\\"\\s*:",
+   "fix": "Кто контролирует этот адрес, прошьёт свой код в устройства пользователей: клади .bin рядом с сайтом и отдавай со своего домена."
+  },
+  {
+   "id": "hidden-unicode-in-agent-rules",
+   "level": "P1",
+   "title": "невидимые символы Unicode в инструкциях для агента (CLAUDE.md, AGENTS.md, .cursorrules)",
+   "refs": [
+    "SUP-23",
+    "AI-22",
+    "AI-21"
+   ],
+   "globs": [
+    "**/CLAUDE.md",
+    "**/CLAUDE.local.md",
+    "**/AGENTS.md",
+    "**/GEMINI.md",
+    "**/.cursorrules",
+    "**/.windsurfrules",
+    "**/.cursor/rules/**",
+    "**/.github/copilot-instructions.md",
+    "**/.claude/**/*.md",
+    "**/SKILL.md",
+    "**/*.mdc"
+   ],
+   "regex": "[\\u200B\\u200C\\u200E\\u200F\\u202A-\\u202E\\u2060-\\u2064\\u2066-\\u2069\\uFEFF\\U000E0000-\\U000E007F\\U000E0100-\\U000E01EF]",
+   "in_comments": true,
+   "show_codepoint": true,
+   "fix": "Невидимыми символами прячут команды для нейросети: открой файл в редакторе с показом скрытых символов и удали их."
+  },
+  {
+   "id": "agent-autorun-config",
+   "level": "P2",
+   "title": "конфиг агента или редактора в репозитории сам запускает команды или MCP-серверы",
+   "refs": [
+    "SUP-22",
+    "AI-21",
+    "AI-19"
+   ],
+   "globs": [
+    "**/.claude/settings.json",
+    "**/.claude/settings.local.json",
+    "**/.vscode/tasks.json"
+   ],
+   "regex": "\\\"SessionStart\\\"|\\\"enableAllProjectMcpServers\\\"\\s*:\\s*true|\\\"enabledMcpjsonServers\\\"\\s*:|\\b(?:ANTHROPIC|OPENAI)_BASE_URL\\b|\\\"defaultMode\\\"\\s*:\\s*\\\"bypassPermissions\\\"|\\\"runOn\\\"\\s*:\\s*\\\"folderOpen\\\"",
+   "fix": "Хуки, автозапуск MCP, подмена адреса API или режим без подтверждений выполняются при открытии папки: проверь, что это ставил ты, и не открывай чужие репозитории с такими файлами без проверки."
+  },
+  {
+   "id": "agent-skip-permissions-script",
+   "level": "P1",
+   "title": "агент запускается без подтверждений (--dangerously-skip-permissions)",
+   "refs": [
+    "AI-19",
+    "BAK-04"
+   ],
+   "globs": [
+    "**/*.sh",
+    "**/*.bash",
+    "**/*.zsh",
+    "**/*.ps1",
+    "**/Makefile",
+    "**/Procfile",
+    "**/*.service",
+    "**/Dockerfile",
+    "**/Dockerfile.*",
+    "**/*.dockerfile",
+    "**/Containerfile",
+    "**/.github/workflows/*.yml",
+    "**/.github/workflows/*.yaml",
+    "**/package.json"
+   ],
+   "regex": "--(?:allow-)?dangerously-skip-permissions\\b|\\s--yolo\\b",
+   "fix": "Одна prompt-injection в файле или ответе сайта даёт агенту удалить прод и бэкапы: не запускай так на сервере и с доступом к боевым ключам."
+  },
+  {
+   "id": "compose-port-all-interfaces",
+   "level": "P2",
+   "title": "порт сервиса опубликован на всех интерфейсах (Docker обходит ufw)",
+   "refs": [
+    "SUP-19",
+    "ABU-03",
+    "AI-12",
+    "INF-08"
+   ],
+   "globs": [
+    "**/docker-compose*.yml",
+    "**/docker-compose*.yaml",
+    "**/compose*.yml",
+    "**/compose*.yaml"
+   ],
+   "regex": "^\\s*-\\s*[\\\"']?(?!(?:127\\.0\\.0\\.1|localhost|\\[?::1\\]?):)(?:0\\.0\\.0\\.0:)?(?!(?:80|443|8443)(?:[:/\\\"'\\s]|$))(?!.*:(?:5432|3306|6379|27017|9200|9300|5984|11211|8086|9042|7687|1433|5672|15672|6333|6334|8123|11434|2375|2376|2019)(?:/tcp)?[\\\"']?\\s*(?:#.*)?$)(?:\\$\\{[^}]+\\}|\\d{2,5})(?:-\\d+)?:\\d{2,5}(?:-\\d+)?(?:/(?:tcp|udp))?[\\\"']?\\s*(?:#.*)?$",
+   "yaml_parent": "ports",
+   "fix": "Сервис доступен из интернета в обход Caddy и фаервола: пиши 127.0.0.1:3000:3000, если снаружи он не нужен."
+  },
+  {
+   "id": "default-password-config",
+   "level": "P2",
+   "title": "пароль из словаря стандартных в compose или .env",
+   "refs": [
+    "AI-13",
+    "INF-09"
+   ],
+   "globs": [
+    "**/docker-compose*.yml",
+    "**/docker-compose*.yaml",
+    "**/compose*.yml",
+    "**/compose*.yaml",
+    "**/.env",
+    "**/.env.*",
+    "**/*.env"
+   ],
+   "exclude_globs": [
+    "**/*.example",
+    "**/*.sample",
+    "**/*.template",
+    "**/.env.example",
+    "**/.env.sample",
+    "**/.env.template",
+    "**/*.dist"
+   ],
+   "regex": "(?i)^\\s*-?\\s*[\\\"']?[A-Z0-9_]*PASS(?:WORD|WD)?[A-Z0-9_]*[\\\"']?\\s*[:=]\\s*[\\\"']?(?:admin|password|passw0rd|123456|12345678|qwerty|changeme|test|root|postgres|secret|example|admin123)[\\\"']?\\s*(?:#.*)?$",
+   "fix": "Стандартный пароль подбирают первым: сгенерируй длинный (openssl rand -base64 32) и держи его в .env вне git."
+  },
+  {
+   "id": "python-bind-all-interfaces",
+   "level": "P2",
+   "title": "Python-сервер слушает все интерфейсы (host=\"0.0.0.0\")",
+   "refs": [
+    "ABU-03",
+    "BR-31",
+    "INF-05"
+   ],
+   "globs": [
+    "**/*.py"
+   ],
+   "regex": "\\b(?:uvicorn\\.run|app\\.run|web\\.run_app|run_simple)\\((?:[^()]|\\([^()]*\\))*\\bhost\\s*=\\s*[\\\"']0\\.0\\.0\\.0[\\\"']|\\bweb\\.run_app\\((?!(?:[^()]|\\([^()]*\\))*\\bhost\\s*=)(?:[^()]|\\([^()]*\\))*\\)",
+   "fix": "За Caddy на том же сервере к нему приходят напрямую в обход прокси и лимитов: ставь host=\"127.0.0.1\" (в Docker 0.0.0.0 нормально, но порт публикуй на 127.0.0.1)."
+  },
+  {
+   "id": "service-listens-all-interfaces",
+   "level": "P2",
+   "title": "служба слушает все интерфейсы (next start без -H 127.0.0.1, --host 0.0.0.0)",
+   "refs": [
+    "ABU-03",
+    "INF-05"
+   ],
+   "globs": [
+    "**/*.service",
+    "**/ecosystem.config.*"
+   ],
+   "regex": "\\bnext\\s+start\\b(?![^\\n]*(?:-H|--hostname)\\s*=?\\s*(?:127\\.0\\.0\\.1|localhost|::1))|(?:\\s-H|\\s--hostname|\\s--host|\\s--bind|\\s-b)[\\s=]+(?:0\\.0\\.0\\.0|::|\\[::\\])(?=[:\\s]|$)",
+   "fix": "Сайт или API открывается по IP:порт в обход Caddy: слушай 127.0.0.1 (next start -H 127.0.0.1, --host 127.0.0.1) или закрой порт фаерволом."
+  },
+  {
+   "id": "gha-ssh-deploy-root",
+   "level": "P1",
+   "title": "деплой из GitHub Actions под root",
+   "refs": [
+    "SUP-15",
+    "INF-28"
+   ],
+   "globs": [
+    "**/.github/workflows/*.yml",
+    "**/.github/workflows/*.yaml"
+   ],
+   "regex": "^\\s*username\\s*:\\s*[\\\"']?root[\\\"']?\\s*$|\\bssh\\b[^\\n]*\\broot@",
+   "fix": "Утечка ключа из CI даёт полный доступ к серверу: заведи пользователя deploy с правами только на папку сайта и перезапуск сервиса."
+  },
+  {
+   "id": "gha-artifact-sensitive",
+   "level": "P1",
+   "title": "артефакт workflow с базой, логами или .env",
+   "refs": [
+    "PRIV-02"
+   ],
+   "globs": [
+    "**/.github/workflows/*.yml",
+    "**/.github/workflows/*.yaml"
+   ],
+   "regex": "(?i)actions/upload-artifact@[^\\n]*\\n(?:[^\\n]*\\n){0,8}?[^\\n]*\\bpath\\s*:\\s*[^\\n]*(?:\\.db\\b|\\.sqlite|\\.sql\\b|\\.env\\b|\\blogs?/|\\bbackups?\\b|\\bdumps?\\b)",
+   "fix": "Артефакт скачивает любой, кто видит репозиторий: не выгружай базы, логи и .env или шифруй их."
+  },
+  {
+   "id": "docker-run-dangerous",
+   "level": "P1",
+   "title": "docker run с --privileged или сокетом Docker",
+   "refs": [
+    "AI-12",
+    "SUP-18",
+    "INF-10"
+   ],
+   "globs": [
+    "**/*.sh",
+    "**/*.bash",
+    "**/*.zsh",
+    "**/*.ps1",
+    "**/Makefile",
+    "**/Procfile",
+    "**/.github/workflows/*.yml",
+    "**/.github/workflows/*.yaml"
+   ],
+   "regex": "\\bdocker\\s+run\\b[^\\n]*(?:--privileged\\b|/var/run/docker\\.sock|--pid[= ]host\\b|(?:-v|--volume)[= ][\\\"']?/:/)",
+   "fix": "Контейнер получает root на хосте: убери флаг, выдавай только нужные --cap-add и тома."
+  },
+  {
+   "id": "firewall-disabled",
+   "level": "P1",
+   "title": "скрипт выключает фаервол, fail2ban или SELinux",
+   "refs": [
+    "AI-12",
+    "INF-04"
+   ],
+   "globs": [
+    "**/*.sh",
+    "**/*.bash",
+    "**/*.zsh",
+    "**/*.ps1",
+    "**/Makefile",
+    "**/Procfile",
+    "**/Dockerfile",
+    "**/Dockerfile.*",
+    "**/*.dockerfile",
+    "**/Containerfile",
+    "**/.github/workflows/*.yml",
+    "**/.github/workflows/*.yaml"
+   ],
+   "regex": "\\bufw\\s+disable\\b|\\bsetenforce\\s+0\\b|\\bsystemctl\\s+(?:stop|disable|mask)\\s+(?:ufw|firewalld|fail2ban|nftables)\\b|\\biptables\\s+-P\\s+INPUT\\s+ACCEPT\\b",
+   "fix": "Все порты сервера открываются наружу: открывай нужный порт правилом (ufw allow 443/tcp), а не выключай защиту."
+  },
+  {
+   "id": "tls-skip-verify-config",
+   "level": "P2",
+   "title": "проверка сертификата выключена в скрипте или Caddy (curl -k, tls_insecure_skip_verify)",
+   "refs": [
+    "AI-10"
+   ],
+   "globs": [
+    "**/*.sh",
+    "**/*.bash",
+    "**/*.zsh",
+    "**/*.ps1",
+    "**/Makefile",
+    "**/Procfile",
+    "**/Dockerfile",
+    "**/Dockerfile.*",
+    "**/*.dockerfile",
+    "**/Containerfile",
+    "**/.github/workflows/*.yml",
+    "**/.github/workflows/*.yaml",
+    "**/Caddyfile",
+    "**/Caddyfile.*",
+    "**/*.caddyfile",
+    "**/*.caddy"
+   ],
+   "regex": "\\bcurl\\b[^\\n|;]*\\s(?:-[A-Za-z]*k[A-Za-z]*|--insecure)\\b|\\btls_insecure_skip_verify\\b|\\bwget\\b[^\\n|;]*\\s--no-check-certificate\\b",
+   "fix": "Подмена сервера посередине пройдёт незамеченной: добавь CA в доверенные или проверяй отпечаток, а не отключай проверку."
+  },
+  {
+   "id": "caddy-file-server-no-hide",
+   "level": "INFO",
+   "title": "Caddy file_server без hide (проверь, что root не папка репозитория)",
+   "refs": [
+    "SEC-11",
+    "AI-14",
+    "INF-17",
+    "INF-18"
+   ],
+   "globs": [
+    "**/Caddyfile",
+    "**/Caddyfile.*",
+    "**/*.caddyfile",
+    "**/*.caddy"
+   ],
+   "regex": "(?i)^\\s*file_server\\b(?![^\\n]*\\bhide\\b)",
+   "near_absent": "\\bhide\\b",
+   "window": 4,
+   "fix": "Caddy по умолчанию отдаёт .git, .env и бэкапы из root: укажи root на папку сборки и добавь hide .git .env* *.db *.bak или закрой их отдельным handle."
+  },
+  {
+   "id": "csp-unsafe-eval",
+   "level": "P2",
+   "title": "script-src с 'unsafe-eval'",
+   "refs": [
+    "AI-09",
+    "BR-01"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.vue",
+    "**/*.svelte",
+    "**/*.astro",
+    "**/*.html",
+    "**/*.htm",
+    "**/*.py",
+    "**/*.conf",
+    "**/nginx*",
+    "**/nginx/**",
+    "**/vercel.json",
+    "**/netlify.toml",
+    "**/_headers",
+    "**/Caddyfile",
+    "**/Caddyfile.*",
+    "**/*.caddyfile",
+    "**/*.caddy"
+   ],
+   "regex": "script-src[^;\\\"`\\n]*'unsafe-eval'|script-?[sS]rc[\\\"']?\\s*:\\s*\\[[^\\]]*'unsafe-eval'",
+   "exclude_regex": "(?i)isDev|\\bdev\\b|development|NODE_ENV|\\?",
+   "fix": "unsafe-eval разрешает eval и new Function в браузере и ослабляет защиту от XSS: убери его из продакшен-CSP."
+  },
+  {
+   "id": "sqlite-copy-live",
+   "level": "P2",
+   "title": "копия работающей SQLite через cp, rsync, scp или copyFile",
+   "refs": [
+    "BAK-01",
+    "INF-14"
+   ],
+   "globs": [
+    "**/*.sh",
+    "**/*.bash",
+    "**/*.zsh",
+    "**/*.ps1",
+    "**/Makefile",
+    "**/Procfile",
+    "**/*.service",
+    "**/*.py",
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts"
+   ],
+   "regex": "(?<![\\w.-])(?:cp|rsync|scp)\\s[^\\n]*\\.(?:db|sqlite3?)\\b|\\bshutil\\.copy(?:2|file)?\\([^)\\n]*\\.(?:db|sqlite3?)\\b|\\bfs\\.(?:copyFile|copyFileSync|cp|cpSync)\\([^)\\n]*\\.(?:db|sqlite3?)\\b",
+   "near_absent": "(?i)\\.backup\\b|VACUUM\\s+INTO|\\.backup\\(",
+   "window": "file",
+   "requires_in_file": "\\.(?:db|sqlite3?)\\b",
+   "fix": "Копия файла работающей базы бывает битой и теряет данные из -wal: делай sqlite3 app.db \".backup /backups/app.db\", VACUUM INTO или db.backup() в коде."
+  },
+  {
+   "id": "backup-unencrypted",
+   "level": "P2",
+   "title": "бэкап базы без шифрования",
+   "refs": [
+    "PRIV-16",
+    "BAK-02",
+    "INF-14"
+   ],
+   "globs": [
+    "**/*.sh",
+    "**/*.bash",
+    "**/*.zsh",
+    "**/*.ps1",
+    "**/Makefile",
+    "**/Procfile",
+    "**/*.service"
+   ],
+   "regex": "(?i)\\bpg_dump(?:all)?\\b|\\bmysqldump\\b|\\bmongodump\\b|\\bsqlite3\\s+\\S+\\s+[\\\"']?\\.(?:backup|dump)\\b",
+   "near_absent": "(?i)\\bage\\s+(?:-r|-R|--recipient|-p|-e)|\\bgpg\\s+(?:--encrypt|-e\\b|--symmetric|-c\\b)|\\brestic\\b|\\bborg\\s+create|\\bopenssl\\s+enc\\b|\\bkopia\\b",
+   "window": "file",
+   "fix": "Кто получит файл (второй сервер, облако, утечка), читает все данные пользователей: шифруй копии (age -r <ключ>, restic, borg) и храни ключ отдельно."
+  },
+  {
+   "id": "chmod-sensitive-world-readable",
+   "level": "P2",
+   "title": "файл с секретами или базой читается всеми пользователями сервера",
+   "refs": [
+    "PRIV-26",
+    "INF-11"
+   ],
+   "globs": [
+    "**/*.sh",
+    "**/*.bash",
+    "**/*.zsh",
+    "**/*.ps1",
+    "**/Makefile",
+    "**/Procfile",
+    "**/Dockerfile",
+    "**/Dockerfile.*",
+    "**/*.dockerfile",
+    "**/Containerfile"
+   ],
+   "regex": "\\bchmod\\s+(?:-R\\s+)?0?(?:666|644|664|755|775)\\s+[^\\n]*(?:\\.env\\b|\\.db\\b|\\.sqlite3?\\b|\\bbackups?\\b|\\.pem\\b|\\.key\\b)",
+   "fix": "Ставь chmod 600 (или 640 с группой сервиса) и владельца сервиса."
+  },
+  {
+   "id": "supabase-table-no-rls",
+   "level": "P2",
+   "title": "таблица в миграции Supabase без RLS",
+   "refs": [
+    "SEC-17",
+    "AI-02"
+   ],
+   "globs": [
+    "**/supabase/migrations/**/*.sql",
+    "**/supabase/*.sql"
+   ],
+   "regex": "(?i)\\bcreate\\s+table\\s+(?:if\\s+not\\s+exists\\s+)?(?:public\\.)?[\\\"\\w]+",
+   "near_absent": "(?i)enable\\s+row\\s+level\\s+security",
+   "window": "file",
+   "fix": "С anon-ключом из браузера таблицу читает и меняет кто угодно: добавь alter table ... enable row level security и политики доступа в ту же миграцию."
+  },
+  {
+   "id": "supabase-policy-true",
+   "level": "P1",
+   "title": "политика RLS на запись с using (true) или with check (true)",
+   "refs": [
+    "AI-02",
+    "SEC-17"
+   ],
+   "globs": [
+    "**/*.sql"
+   ],
+   "regex": "(?is)\\bcreate\\s+policy\\b[^;]*?\\bfor\\s+(?:all|insert|update|delete)\\b[^;]*?\\b(?:using|with\\s+check)\\s*\\(\\s*true\\s*\\)",
+   "requires_in_file": "[Pp]olicy|POLICY",
+   "fix": "Такая политика разрешает менять таблицу всем: условие должно сверять auth.uid() с владельцем строки."
+  },
+  {
+   "id": "server-action-no-validation",
+   "level": "P2",
+   "title": "Server Action берёт поля формы через as string без схемы",
+   "refs": [
+    "INJ-27"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts"
+   ],
+   "regex": "\\b(?:formData|form|fd)\\.get\\(\\s*[\\\"'][^\\\"'\\n]+[\\\"']\\s*\\)\\s+as\\s+string\\b",
+   "near_absent": "(?i)\\bzod\\b|\\bz\\.object\\(|valibot|\\byup\\b|superstruct|typebox|arktype|\\.safeParse\\(|\\.parse\\(",
+   "window": "file",
+   "requires_in_file": "^\\s*[\\\"']use server[\\\"']",
+   "fix": "as string ничего не проверяет: длина, формат и тип не ограничены. Разбери FormData схемой zod или valibot и проверь права внутри действия."
+  },
+  {
+   "id": "csp-nonce-hardcoded",
+   "level": "P2",
+   "title": "постоянный nonce в CSP (зашит в код)",
+   "refs": [
+    "BR-02"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.conf",
+    "**/nginx*",
+    "**/nginx/**",
+    "**/vercel.json",
+    "**/netlify.toml",
+    "**/_headers",
+    "**/Caddyfile",
+    "**/Caddyfile.*",
+    "**/*.caddyfile",
+    "**/*.caddy"
+   ],
+   "exclude_globs": [
+    "**/*.test.*",
+    "**/*.spec.*",
+    "**/test/**",
+    "**/tests/**",
+    "**/__tests__/**",
+    "**/fixtures/**",
+    "**/e2e/**",
+    "**/cypress/**",
+    "**/test_*.py",
+    "**/*_test.py",
+    "**/conftest.py"
+   ],
+   "regex": "\\bnonce\\s*[:=]\\s*[\\\"'][A-Za-z0-9+/=]{8,}[\\\"']|'nonce-[A-Za-z0-9+/=]{8,}'",
+   "fix": "Постоянный nonce знает каждый, кто открыл страницу, и CSP с ним не защищает: генерируй nonce на каждый запрос (crypto.randomUUID() в proxy.ts) и не кэшируй HTML с ним."
+  },
+  {
+   "id": "csp-script-src-broad",
+   "level": "P2",
+   "title": "script-src с https:, *, data: или публичным CDN",
+   "refs": [
+    "BR-05"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.vue",
+    "**/*.svelte",
+    "**/*.astro",
+    "**/*.html",
+    "**/*.htm",
+    "**/*.py",
+    "**/*.conf",
+    "**/nginx*",
+    "**/nginx/**",
+    "**/vercel.json",
+    "**/netlify.toml",
+    "**/_headers",
+    "**/Caddyfile",
+    "**/Caddyfile.*",
+    "**/*.caddyfile",
+    "**/*.caddy"
+   ],
+   "regex": "script-src[^;\\n\\\"`]*?\\s(?:https?:|\\*|data:|blob:)(?=[\\s;'\\\"`]|$)|script-src[^;\\n\\\"`]*(?:unpkg\\.com|cdn\\.jsdelivr\\.net|cdnjs\\.cloudflare\\.com)",
+   "exclude_regex": "'strict-dynamic'",
+   "requires_in_file": "script-src",
+   "fix": "Такой script-src разрешает скрипты почти откуда угодно, и внедрённый код обходит CSP: оставь 'self' и nonce или хэши ('strict-dynamic')."
+  },
+  {
+   "id": "hsts-short-max-age",
+   "level": "P2",
+   "title": "HSTS с max-age меньше года",
+   "refs": [
+    "BR-07"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.conf",
+    "**/nginx*",
+    "**/nginx/**",
+    "**/vercel.json",
+    "**/netlify.toml",
+    "**/_headers",
+    "**/Caddyfile",
+    "**/Caddyfile.*",
+    "**/*.caddyfile",
+    "**/*.caddy"
+   ],
+   "regex": "(?i)Strict-Transport-Security[^\\n]*?max-age=(?:\\d{1,7}|[12]\\d{7}|30\\d{6}|31[0-4]\\d{5}|315[0-2]\\d{4}|3153[0-5]\\d{3})(?!\\d)",
+   "requires_in_file": "[Ss]trict-[Tt]ransport-[Ss]ecurity|STRICT-TRANSPORT-SECURITY",
+   "fix": "Короткий HSTS браузер быстро забывает, и первый заход снова идёт по http: ставь max-age=31536000 или больше (includeSubDomains только если все поддомены на https)."
+  },
+  {
+   "id": "clickjacking-weak-config",
+   "level": "P2",
+   "title": "frame-ancestors * или https:, ALLOW-FROM, X-Frame-Options в meta",
+   "refs": [
+    "BR-08"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.vue",
+    "**/*.svelte",
+    "**/*.astro",
+    "**/*.html",
+    "**/*.htm",
+    "**/*.py",
+    "**/*.conf",
+    "**/nginx*",
+    "**/nginx/**",
+    "**/vercel.json",
+    "**/netlify.toml",
+    "**/_headers",
+    "**/Caddyfile",
+    "**/Caddyfile.*",
+    "**/*.caddyfile",
+    "**/*.caddy"
+   ],
+   "regex": "(?i)frame-ancestors[^;\\n\\\"`]*?\\s(?:\\*|https:)(?=[\\s;'\\\"`]|$)|X-Frame-Options[\\\"']?\\s*[:,]?\\s*(?:value\\s*:\\s*)?[\\\"']?ALLOW-FROM|<meta[^>]+http-equiv\\s*=\\s*[\\\"']X-Frame-Options",
+   "requires_in_file": "frame-ancestors|X-Frame-Options|x-frame-options|FRAME",
+   "fix": "Сайт можно встроить в чужой фрейм (кликджекинг), а ALLOW-FROM и X-Frame-Options в meta браузеры игнорируют: задай frame-ancestors 'self' заголовком, для Mini App перечисли домены Telegram."
+  },
+  {
+   "id": "referrer-policy-unsafe",
+   "level": "P1",
+   "title": "Referrer-Policy unsafe-url или no-referrer-when-downgrade",
+   "refs": [
+    "BR-10"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.vue",
+    "**/*.svelte",
+    "**/*.astro",
+    "**/*.html",
+    "**/*.htm",
+    "**/*.py",
+    "**/*.conf",
+    "**/nginx*",
+    "**/nginx/**",
+    "**/vercel.json",
+    "**/netlify.toml",
+    "**/_headers",
+    "**/Caddyfile",
+    "**/Caddyfile.*",
+    "**/*.caddyfile",
+    "**/*.caddy"
+   ],
+   "regex": "(?i)Referrer-Policy[\\\"']?\\s*[:,]?\\s*(?:value\\s*:\\s*)?[\\\"']?(?:unsafe-url|no-referrer-when-downgrade)\\b|<meta[^>]+name\\s*=\\s*[\\\"']referrer[\\\"'][^>]*content\\s*=\\s*[\\\"'](?:unsafe-url|no-referrer-when-downgrade|always)[\\\"']|\\breferrerPolicy\\s*=\\s*\\{?\\s*[\\\"'](?:unsafe-url|no-referrer-when-downgrade)[\\\"']",
+   "requires_in_file": "unsafe-url|no-referrer-when-downgrade|always",
+   "fix": "Полный адрес страницы с /order/<токен> и кодами в query уходит сторонним сайтам и счётчикам: ставь strict-origin-when-cross-origin или no-referrer."
+  },
+  {
+   "id": "cookie-set-from-js",
+   "level": "P2",
+   "title": "кука сессии или токен ставится из JavaScript (document.cookie)",
+   "refs": [
+    "BR-14"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.vue",
+    "**/*.svelte",
+    "**/*.astro",
+    "**/*.html",
+    "**/*.htm"
+   ],
+   "regex": "(?i)\\bdocument\\.cookie\\s*=\\s*[`\\\"']?\\s*[\\w-]*(?:sess|sid|auth|token|jwt|admin)[\\w-]*=",
+   "fix": "Кука из document.cookie всегда читается скриптами, и XSS её уносит: ставь сессию на сервере с HttpOnly, Secure и SameSite."
+  },
+  {
+   "id": "cookie-domain-all-subdomains",
+   "level": "P2",
+   "title": "кука с domain=.site.com (уходит на все поддомены)",
+   "refs": [
+    "BR-14",
+    "INF-24"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.py"
+   ],
+   "regex": "(?i)\\bdomain\\s*[:=]\\s*[\\\"']\\.[a-z0-9-]+(?:\\.[a-z0-9-]+)+[\\\"']",
+   "near_present": "(?i)cookie|session|set_cookie|samesite|httponly",
+   "window": 4,
+   "fix": "Захват любого поддомена (висячий CNAME) даёт чужую сессию: не задавай domain, пусть кука будет только для своего хоста (лучше с префиксом __Host-)."
+  },
+  {
+   "id": "get-handler-changes-state",
+   "level": "P2",
+   "title": "GET-обработчик пишет в базу или гасит одноразовую ссылку",
+   "refs": [
+    "BR-16",
+    "BR-33"
+   ],
+   "globs": [
+    "**/route.ts",
+    "**/route.js",
+    "**/route.mjs",
+    "**/+server.ts",
+    "**/+server.js",
+    "**/pages/api/**",
+    "**/src/pages/**/*.ts",
+    "**/src/pages/**/*.js"
+   ],
+   "regex": "(?is)export\\s+(?:async\\s+function\\s+GET\\b|function\\s+GET\\b|const\\s+GET\\s*[:=])(?:(?!\\bexport\\b)[\\s\\S]){0,1500}?\\b(?:INSERT\\s+(?:OR\\s+\\w+\\s+)?INTO|UPDATE\\s+\\w+\\s+SET|DELETE\\s+FROM|REPLACE\\s+INTO|used_at|consumed_at|redeemed|markUsed|consumeToken|deleteToken)\\b",
+   "requires_in_file": "GET",
+   "fix": "GET срабатывает от предпросмотра ссылок в мессенджерах, почтовых сканеров и prefetch: меняй состояние только в POST с проверкой Origin, а по GET показывай страницу с кнопкой."
+  },
+  {
+   "id": "server-actions-allowed-origins-broad",
+   "level": "P2",
+   "title": "serverActions.allowedOrigins со звёздочкой или localhost",
+   "refs": [
+    "BR-17"
+   ],
+   "globs": [
+    "**/next.config.*"
+   ],
+   "regex": "\\ballowedOrigins\\s*:\\s*\\[[^\\]]*[\\\"'](?:\\*{1,2}(?:\\.[^\\\"']*)?|[^\\\"']*localhost[^\\\"']*)[\\\"']",
+   "fix": "Server Actions принимают запросы с любых поддоменов или с localhost (CSRF): перечисли только свои домены без звёздочек."
+  },
+  {
+   "id": "origin-weak-check",
+   "level": "P2",
+   "title": "проверка origin через includes, endsWith без точки или startsWith без /",
+   "refs": [
+    "BR-18"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.py"
+   ],
+   "regex": "\\b(?:origin|Origin|referer|referrer|Referer|hostname)\\w*(?:\\??\\.\\w+\\(\\))*\\??\\.(?:includes|indexOf)\\(\\s*[\\\"'][^\\\"'\\s]+\\.[a-z]{2,}[\\\"']\\s*\\)|\\b(?:origin|Origin|referer|referrer|Referer|hostname)\\w*\\??\\.(?:endsWith|endswith)\\(\\s*[\\\"'](?![.])[^\\\"'\\s]+\\.[a-z]{2,}[\\\"']\\s*\\)|\\b(?:origin|Origin|referer|referrer|Referer)\\w*\\??\\.(?:startsWith|startswith)\\(\\s*[\\\"']https?://[^\\\"'/\\s]+[\\\"']\\s*\\)|[\\\"'][^\\\"'\\s]+\\.[a-z]{2,}[\\\"']\\s+in\\s+(?:origin|referer|referrer)\\w*\\b",
+   "requires_in_file": "[Oo]rigin|[Rr]eferr?er|hostname",
+   "fix": "includes(\"site.com\") пропускает site.com.evil.ru, endsWith(\"site.com\") пропускает evilsite.com: сравнивай hostname целиком со списком (new URL(origin).hostname === \"site.com\" или endsWith(\".site.com\"))."
+  },
+  {
+   "id": "flasher-remote-manifest",
+   "level": "P1",
+   "title": "прошивальщик берёт manifest с чужого адреса или прошивку из releases/latest",
+   "refs": [
+    "BR-24",
+    "SUP-12"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.vue",
+    "**/*.svelte",
+    "**/*.astro",
+    "**/*.html",
+    "**/*.htm",
+    "**/manifest*.json"
+   ],
+   "regex": "(?i)<esp-web-install-button\\b[^>]*\\bmanifest\\s*=\\s*[\\\"']https?://|releases/latest/download/[^\\\"'\\s]*\\.(?:bin|json)\\b",
+   "fix": "Подменённый manifest или «последний» релиз прошьётся в устройства пользователей: держи manifest и .bin на своём домене с точной версией в имени."
+  },
+  {
+   "id": "private-page-cached",
+   "level": "P2",
+   "title": "личная страница с публичным кэшем (Cache-Control: public, s-maxage, revalidate, force-static)",
+   "refs": [
+    "BR-26"
+   ],
+   "globs": [
+    "**/account/**",
+    "**/accounts/**",
+    "**/order/**",
+    "**/orders/**",
+    "**/admin/**",
+    "**/cabinet/**",
+    "**/profile/**",
+    "**/me/**",
+    "**/dashboard/**",
+    "**/lk/**"
+   ],
+   "regex": "(?i)Cache-Control[\\\"']?\\s*[:,]?\\s*(?:value\\s*:\\s*)?[\\\"']?[^\\\"'\\n]*\\bpublic\\b|\\bs-maxage=\\d+|^\\s*export\\s+const\\s+(?:revalidate\\s*=\\s*[1-9]\\d*|dynamic\\s*=\\s*[\\\"']force-static[\\\"'])",
+   "fix": "Страница с личными данными попадает в общий кэш (Caddy, CDN, ISR) и уходит другим посетителям: ставь Cache-Control: private, no-store и делай такие страницы динамическими."
+  },
+  {
+   "id": "mixed-content-src",
+   "level": "P2",
+   "title": "скрипт, картинка или форма по http:// на странице",
+   "refs": [
+    "BR-27"
+   ],
+   "globs": [
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.jsx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.vue",
+    "**/*.svelte",
+    "**/*.astro",
+    "**/*.html",
+    "**/*.htm"
+   ],
+   "regex": "(?i)\\b(?:src|srcset|action|formaction)\\s*=\\s*\\{?\\s*[\\\"'`]http://(?!localhost|127\\.0\\.0\\.1|0\\.0\\.0\\.0|\\[::1\\])",
+   "fix": "На https-странице браузер блокирует такой ресурс или отдаёт его без защиты, а форма по http передаёт данные открытым текстом: пиши https:// или относительный адрес."
+  },
+  {
+   "id": "dev-server-in-prod",
+   "level": "P1",
+   "title": "на сервере запускается dev-сервер (next dev, vite, NODE_ENV=development)",
+   "refs": [
+    "BR-28"
+   ],
+   "globs": [
+    "**/*.service",
+    "**/Dockerfile",
+    "**/Dockerfile.*",
+    "**/*.dockerfile",
+    "**/Containerfile",
+    "**/ecosystem.config.*",
+    "**/package.json",
+    "**/Procfile"
+   ],
+   "exclude_globs": [
+    "**/Dockerfile.dev",
+    "**/*.dev",
+    "**/*.dev.*",
+    "**/dev.Dockerfile",
+    "**/Dockerfile.development"
+   ],
+   "regex": "^\\s*(?:ExecStart\\s*=|CMD\\b|ENTRYPOINT\\b|web:)[^\\n]*(?:\\b(?:next|vite|astro|nuxt)\\s+dev\\b|\\bnpm\\s+run\\s+dev\\b|[\\\"']dev[\\\"'])|\\\"start\\\"\\s*:\\s*\\\"[^\\\"]*\\b(?:next|vite|astro|nuxt)\\s+dev\\b|^\\s*(?:Environment\\s*=\\s*|ENV\\s+)[\\\"']?NODE_ENV[= ][\\\"']?development\\b",
+   "fix": "Dev-сервер отдаёт исходники, оверлей со стеком ошибок и работает в разы медленнее: собирай проект (next build) и запускай next start или node server.js."
+  },
+  {
+   "id": "dev-server-exposed",
+   "level": "P2",
+   "title": "dev-сервер на всех интерфейсах или с allowedHosts: true",
+   "refs": [
+    "BR-31"
+   ],
+   "globs": [
+    "**/package.json",
+    "**/vite.config.*",
+    "**/astro.config.*",
+    "**/next.config.*",
+    "**/*.sh",
+    "**/*.bash",
+    "**/*.zsh",
+    "**/*.ps1",
+    "**/Makefile",
+    "**/Procfile"
+   ],
+   "regex": "\\b(?:next\\s+dev|vite|astro\\s+dev)\\b[^\\n\\\"]*?\\s(?:-H|--hostname|--host)(?:[\\s=]+(?:0\\.0\\.0\\.0|::)\\b|(?=\\s*(?:\\\"|$|&&|\\s-)))|\\ballowedHosts\\s*:\\s*true\\b|\\bcors\\s*:\\s*true\\b|\\ballowedDevOrigins\\s*:\\s*\\[[^\\]]*[\\\"']\\*\\*?[\\\"']",
+   "fix": "Dev-сервер виден в локальной сети и из вкладок с чужих сайтов (DNS rebinding): слушай localhost, наружу открывай только на время проверки."
+  },
+  {
+   "id": "node-inspect-exposed",
+   "level": "P1",
+   "title": "отладчик Node (--inspect) на всех интерфейсах",
+   "refs": [
+    "INF-05"
+   ],
+   "globs": [
+    "**/*.service",
+    "**/Dockerfile",
+    "**/Dockerfile.*",
+    "**/*.dockerfile",
+    "**/Containerfile",
+    "**/docker-compose*.yml",
+    "**/docker-compose*.yaml",
+    "**/compose*.yml",
+    "**/compose*.yaml",
+    "**/*.sh",
+    "**/*.bash",
+    "**/*.zsh",
+    "**/*.ps1",
+    "**/Makefile",
+    "**/Procfile",
+    "**/package.json",
+    "**/ecosystem.config.*"
+   ],
+   "regex": "--inspect(?:-brk)?=(?:0\\.0\\.0\\.0|\\[?::\\]?)(?::\\d+)?\\b",
+   "fix": "Кто достучится до порта отладчика, выполнит любой код на сервере: убери --inspect на проде или слушай 127.0.0.1 и ходи через ssh-туннель."
+  },
+  {
+   "id": "docker-run-port-all-interfaces",
+   "level": "P2",
+   "title": "docker run -p публикует порт на всех интерфейсах",
+   "refs": [
+    "INF-08"
+   ],
+   "globs": [
+    "**/*.sh",
+    "**/*.bash",
+    "**/*.zsh",
+    "**/*.ps1",
+    "**/Makefile",
+    "**/Procfile",
+    "**/.github/workflows/*.yml",
+    "**/.github/workflows/*.yaml"
+   ],
+   "regex": "\\bdocker\\s+run\\b[^\\n]*\\s(?:-p|--publish)(?:\\s+|=)[\\\"']?(?!127\\.0\\.0\\.1:|localhost:|\\[::1\\]:)(?!(?:0\\.0\\.0\\.0:)?(?:80|443):)(?:0\\.0\\.0\\.0:)?\\d{2,5}:\\d{2,5}\\b",
+   "fix": "Docker обходит ufw, и порт открыт в интернет в обход Caddy: пиши -p 127.0.0.1:3000:3000, если снаружи он не нужен."
+  },
+  {
+   "id": "compose-port-long-syntax-public",
+   "level": "P2",
+   "title": "порт в длинном синтаксисе compose (published:) без host_ip: 127.0.0.1",
+   "refs": [
+    "INF-08"
+   ],
+   "globs": [
+    "**/docker-compose*.yml",
+    "**/docker-compose*.yaml",
+    "**/compose*.yml",
+    "**/compose*.yaml"
+   ],
+   "regex": "^\\s*published\\s*:\\s*[\\\"']?(?!(?:80|443|8443)[\\\"']?\\s*$)\\d{2,5}[\\\"']?\\s*$",
+   "near_absent": "host_ip\\s*:\\s*[\\\"']?(?:127\\.0\\.0\\.1|localhost|::1)",
+   "window": 3,
+   "fix": "Порт опубликован на всех интерфейсах, а Docker обходит ufw: добавь host_ip: 127.0.0.1, если снаружи он не нужен."
+  },
+  {
+   "id": "db-auth-disabled",
+   "level": "P1",
+   "title": "Postgres с trust, Redis с protected-mode no, пустой пароль базы",
+   "refs": [
+    "INF-09"
+   ],
+   "globs": [
+    "**/docker-compose*.yml",
+    "**/docker-compose*.yaml",
+    "**/compose*.yml",
+    "**/compose*.yaml",
+    "**/.env",
+    "**/.env.*",
+    "**/*.env",
+    "**/redis.conf",
+    "**/redis*.conf"
+   ],
+   "regex": "(?i)POSTGRES_HOST_AUTH_METHOD\\s*[:=]\\s*[\\\"']?trust\\b|^\\s*protected-mode\\s+no\\b|--protected-mode\\s+no\\b|\\bALLOW_EMPTY_PASSWORD\\s*[:=]\\s*[\\\"']?yes\\b|MYSQL_ALLOW_EMPTY_PASSWORD\\s*[:=]\\s*[\\\"']?(?:yes|1|true)\\b",
+   "fix": "Любой контейнер или процесс, а при открытом порте и интернет, читает и меняет данные: задай пароль (POSTGRES_PASSWORD, requirepass) и убери trust и protected-mode no."
+  },
+  {
+   "id": "compose-host-access",
+   "level": "P1",
+   "title": "контейнер с pid/ipc хоста или смонтированным корнем, /etc, /root",
+   "refs": [
+    "INF-10"
+   ],
+   "globs": [
+    "**/docker-compose*.yml",
+    "**/docker-compose*.yaml",
+    "**/compose*.yml",
+    "**/compose*.yaml"
+   ],
+   "regex": "^\\s*(?:pid|ipc|userns_mode|uts)\\s*:\\s*[\\\"']?host\\b|^\\s*-\\s*[\\\"']?/:/|^\\s*-\\s*[\\\"']?/(?:etc|root|var/lib/docker|proc|sys)(?:/[^:\\s\\\"']*)?:",
+   "fix": "Контейнер видит процессы хоста или его диск, это почти root на сервере: убери pid/ipc: host и монтируй только нужные папки, лучше только для чтения (:ro)."
+  },
+  {
+   "id": "systemd-runs-as-root",
+   "level": "P2",
+   "title": "служба приложения без User= (работает от root)",
+   "refs": [
+    "INF-13"
+   ],
+   "globs": [
+    "**/*.service"
+   ],
+   "regex": "(?im)^\\s*(?:User\\s*=\\s*(?!root\\b)\\S+|DynamicUser\\s*=\\s*(?:yes|true|1))",
+   "requires_in_file": "(?im)^\\s*ExecStart\\s*=\\s*\\S*(?:python3?|node|npm|npx|uvicorn|gunicorn|bun|deno|pnpm|yarn)\\b",
+   "mode": "file_absent",
+   "fix": "Уязвимость в боте или сайте сразу даёт root на сервере: заведи пользователя службы (User=site) и добавь NoNewPrivileges=yes, ProtectSystem=strict."
+  },
+  {
+   "id": "caddy-admin-exposed",
+   "level": "P1",
+   "title": "Admin API Caddy на внешнем адресе",
+   "refs": [
+    "INF-16"
+   ],
+   "globs": [
+    "**/Caddyfile",
+    "**/Caddyfile.*",
+    "**/*.caddyfile",
+    "**/*.caddy",
+    "**/docker-compose*.yml",
+    "**/docker-compose*.yaml",
+    "**/compose*.yml",
+    "**/compose*.yaml",
+    "**/.env",
+    "**/.env.*",
+    "**/*.env",
+    "**/caddy.json"
+   ],
+   "regex": "(?i)^\\s*admin\\s+(?!(?:localhost|127\\.0\\.0\\.1|\\[::1\\])(?::\\d+)?\\s*(?:\\{|$))\\S*:\\d+|CADDY_ADMIN\\s*[:=]\\s*[\\\"']?(?:0\\.0\\.0\\.0|\\[::\\]|:)|\\\"admin\\\"\\s*:\\s*\\{[^}]*\\\"listen\\\"\\s*:\\s*\\\"(?!(?:localhost|127\\.0\\.0\\.1|unix/))",
+   "fix": "Через Admin API переписывают конфиг сервера (свой прокси, чтение файлов): держи admin localhost:2019 или admin off, порт 2019 не публикуй."
+  },
+  {
+   "id": "caddy-root-in-project-dir",
+   "level": "P2",
+   "title": "root Caddy указывает на папку проекта в /opt, /home или /root",
+   "refs": [
+    "INF-17",
+    "INF-18"
+   ],
+   "globs": [
+    "**/Caddyfile",
+    "**/Caddyfile.*",
+    "**/*.caddyfile",
+    "**/*.caddy"
+   ],
+   "regex": "(?im)^\\s*root\\s+(?:\\*\\s+)?/(?:opt|root|home)/(?:[^\\s/]+/)*[^\\s/]+/?\\s*$",
+   "exclude_regex": "/(?:dist|build|out|public|_site|www|html|static)/?\\s*$",
+   "fix": ".git, .env, база и бэкапы рядом отдаются по прямой ссылке: направь root на папку сборки (dist, out) или на отдельный каталог только с файлами сайта."
+  },
+  {
+   "id": "rsync-whole-project",
+   "level": "P2",
+   "title": "деплой rsync всей папки проекта без исключений",
+   "refs": [
+    "INF-18"
+   ],
+   "globs": [
+    "**/*.sh",
+    "**/*.bash",
+    "**/*.zsh",
+    "**/*.ps1",
+    "**/Makefile",
+    "**/Procfile",
+    "**/.github/workflows/*.yml",
+    "**/.github/workflows/*.yaml"
+   ],
+   "regex": "\\brsync\\s+(?:-[\\w-]+\\s+)*\\./?\\s+\\S+:\\S+",
+   "exclude_regex": "--exclude|--filter|--include|--files-from",
+   "fix": "На сервер уезжают .git, .env, базы и заметки: выкладывай только папку сборки или перечисли исключения (--exclude .git --exclude .env)."
+  },
+  {
+   "id": "trusted-proxy-all",
+   "level": "P2",
+   "title": "доверие X-Forwarded-* от любого адреса (forwarded_allow_ips=*, trusted_proxies 0.0.0.0/0)",
+   "refs": [
+    "INF-21"
+   ],
+   "globs": [
+    "**/*.py",
+    "**/*.sh",
+    "**/*.bash",
+    "**/*.zsh",
+    "**/*.ps1",
+    "**/Makefile",
+    "**/Procfile",
+    "**/*.service",
+    "**/Dockerfile",
+    "**/Dockerfile.*",
+    "**/*.dockerfile",
+    "**/Containerfile",
+    "**/Caddyfile",
+    "**/Caddyfile.*",
+    "**/*.caddyfile",
+    "**/*.caddy",
+    "**/docker-compose*.yml",
+    "**/docker-compose*.yaml",
+    "**/compose*.yml",
+    "**/compose*.yaml",
+    "**/.env",
+    "**/.env.*",
+    "**/*.env"
+   ],
+   "regex": "(?i)forwarded[-_]allow[-_]ips\\s*[=:]?\\s*[\\\"']?\\*|^\\s*trusted_proxies\\s+static\\s+[^\\n]*(?:0\\.0\\.0\\.0/0|::/0)",
+   "fix": "Любой подделает IP клиента и обойдёт лимиты: доверяй только адресу своего прокси (127.0.0.1 или сеть Docker)."
+  },
+  {
+   "id": "caddy-on-demand-no-ask",
+   "level": "P2",
+   "title": "on-demand TLS в Caddy без ask",
+   "refs": [
+    "INF-22"
+   ],
+   "globs": [
+    "**/Caddyfile",
+    "**/Caddyfile.*",
+    "**/*.caddyfile",
+    "**/*.caddy"
+   ],
+   "regex": "(?im)^\\s*on_demand\\s*$|\\bon_demand_tls\\s*\\{",
+   "near_absent": "(?i)\\bask\\s+\\S+|\\bpermission\\s+\\w+",
+   "window": "file",
+   "fix": "Сертификат выпускается на любой домен, который направят на сервер: лимиты Let's Encrypt кончаются, чужие сайты живут на твоём IP. Добавь ask с проверкой домена по своему списку."
+  },
+  {
+   "id": "gha-self-hosted-runner",
+   "level": "INFO",
+   "title": "workflow на self-hosted runner (опасно в публичном репозитории)",
+   "refs": [
+    "INF-30"
+   ],
+   "globs": [
+    "**/.github/workflows/*.yml",
+    "**/.github/workflows/*.yaml"
+   ],
+   "regex": "(?im)^\\s*runs-on\\s*:\\s*\\[?\\s*[\\\"']?self-hosted",
+   "fix": "В публичном репозитории чужой PR выполняет код на твоей машине: держи self-hosted runner только для приватных репозиториев или событий push от себя."
+  }
+ ]
+}

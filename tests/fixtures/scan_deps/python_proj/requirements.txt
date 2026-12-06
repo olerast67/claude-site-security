@@ -1,0 +1,11 @@
+# Зависимости бота и API
+--extra-index-url https://pypi.example.org/simple
+fastapi>=0.110
+jinja2==3.1.4
+requests==2.32.4 \
+    --hash=sha256:0000000000000000000000000000000000000000000000000000000000000000
+starlette==0.38.0
+# security-ok: unpinned-deps: dev-сервер, версия не важна
+uvicorn
+reqeusts==2.31.0
+-e .

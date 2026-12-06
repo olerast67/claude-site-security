@@ -1,0 +1,7 @@
+{
+  "name": "landing",
+  "type": "module",
+  "dependencies": {
+    "astro": "5.1.0"
+  }
+}

@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security bug in the skill itself
+    url: https://github.com/olerast67/claude-site-security/security/advisories/new
+    about: A leaked secret, a file changed without consent or a scan of someone else's site. Report privately.

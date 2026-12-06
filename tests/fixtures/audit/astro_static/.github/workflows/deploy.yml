@@ -1,0 +1,11 @@
+name: deploy
+on: { push: { branches: [main] } }
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci && npm run build
+      - run: rsync -az --delete dist/ deploy@example.com:/var/www/landing/

@@ -1,0 +1,16 @@
+{
+  "name": "safe-node-fixture",
+  "private": true,
+  "engines": { "node": ">=22" },
+  "dependencies": {
+    "next": "16.3.6",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "lucide-react": "0.500.0",
+    "clsx": "2.1.1"
+  },
+  "devDependencies": {
+    "typescript": "5.9.2",
+    "eslint": "9.30.0"
+  }
+}

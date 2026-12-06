@@ -1,0 +1,13 @@
+[tool.poetry]
+name = "poetry-fixture"
+version = "0.1.0"
+description = "fixture"
+authors = ["dev"]
+
+[tool.poetry.dependencies]
+python = "^3.12"
+requests = "2.31.0"
+jinja2 = { version = "^3.1" }
+
+[tool.poetry.group.dev.dependencies]
+pytest = "^8.0"
